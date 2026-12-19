@@ -7,11 +7,12 @@
 <style>
 :root{color-scheme:dark;--bg:#03050f;--ink:#dfe9ff;--mut:#8b9bc4;--line:#1a2552;--grn:#5dff8f;--mag:#ff4fd8;--cy:#38d6ff;--amb:#ffc24a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 110px) env(safe-area-inset-left)}
 h1{font-size:26px;line-height:1.1;margin:14px 16px 4px}
 h1 b{color:var(--grn)}
 .sub{margin:0 16px 10px;color:var(--mut);font-size:14px}
-#stage{position:relative;margin:0 auto;max-width:520px;width:100%;aspect-ratio:9/16;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#stage{--ar:0.5625;position:relative;margin:0 auto;max-width:520px;width:min(100%,calc(58svh * var(--ar)));aspect-ratio:var(--ar);background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#go{white-space:nowrap;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;font-size:18px;font-weight:700;padding:16px 26px;background:var(--grn);color:#03140a;border-color:var(--grn);border-radius:14px}
 #v,#ov{position:absolute;inset:0;width:100%;height:100%}
 #v{object-fit:fill}
 #ov{touch-action:none}
@@ -39,7 +40,7 @@ footer{max-width:560px;margin:16px auto 40px;padding:0 16px;color:var(--mut);fon
 <body>
 <h1>Ghost scan <b>filtré</b></h1>
 <p class="sub">Détecteur d'anomalies visuelles. Il écarte les causes connues de faux positifs et ne garde que ce qu'il n'explique pas.</p>
-<div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="banner">Pose l'iPhone sur un support, puis touche Démarrer.</div></div>
+<div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="banner">Pose l'iPhone sur un support, puis touche Démarrer.</div><button id="go">Démarrer la caméra</button></div>
 <div id="ctl">
 <button id="start">Démarrer</button>
 <button id="calib" disabled>Recalibrer</button>
@@ -99,7 +100,7 @@ function setup(){
   Lr=new Float32Array(N);Y=new Float32Array(N);mu=new Float32Array(N);va=new Float32Array(N);
   fg=new Uint8Array(N);fg2=new Uint8Array(N);excl=new Uint8Array(N);lab=new Int32Array(N);
   sum=new Float64Array(N);sq=new Float64Array(N);
-  $('stage').style.aspectRatio=VW+'/'+VH;
+  $('stage').style.setProperty('--ar',(VW/VH).toFixed(4));
   rasterZones();resize();
 }
 function resize(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.width=Math.round(r.width*d);ov.height=Math.round(r.height*d)}
@@ -354,21 +355,24 @@ function loop(now){
 
 function recalib(){state='calib';t0=performance.now();calibN=0;calibM=[];if(sum){sum.fill(0);sq.fill(0)}tracks=[]}
 
-$('start').addEventListener('click',async()=>{
+async function start(){
+  if(stream)return;
   try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
       DeviceMotionEvent.requestPermission().then(r=>{gyro=r==='granted'?'autorisé':'refusé'}).catch(()=>{gyro='refusé'})}
     else if(window.DeviceMotionEvent)gyro='autorisé';else gyro='indisponible'}catch(e){gyro='indisponible'}
   addEventListener('devicemotion',e=>{const r=e.rotationRate;if(!r)return;rot=Math.hypot(r.alpha||0,r.beta||0,r.gamma||0);lastMotion=performance.now()});
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Caméra indisponible : ouvre la page en HTTPS dans Safari.');return}
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Caméra indisponible : ouvre la page en HTTPS dans Safari.');return}
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false})}
-  catch(e){say('Caméra refusée ou indisponible ('+(e.name||'erreur')+').');return}
+  catch(e){stream=null;say(e&&e.name==='NotAllowedError'?'Caméra refusée : autorise-la dans les réglages du site (aA), puis recharge.':'Caméra indisponible ('+(e&&e.name||'erreur')+').');return}
   v.srcObject=stream;await v.play().catch(()=>{});
   await new Promise(r=>{if(v.videoWidth)r();else v.onloadedmetadata=()=>r()});
   setup();recalib();
   try{await navigator.wakeLock?.request('screen')}catch(e){}
-  ['calib','zones','clr','exp'].forEach(i=>$(i).disabled=false);$('start').disabled=true;
+  ['calib','zones','clr','exp'].forEach(i=>$(i).disabled=false);$('start').disabled=true;$('go').hidden=true;
   loadDetector();
-});
+}
+$('start').addEventListener('click',start);
+$('go').addEventListener('click',start);
 $('calib').addEventListener('click',recalib);
 $('zones').addEventListener('click',()=>{zoneMode=!zoneMode;$('zones').classList.toggle('on',zoneMode);say(zoneMode?'Trace un rectangle au doigt sur la zone à ignorer':'Surveillance active')});
 $('clr').addEventListener('click',()=>{zones=[];rasterZones()});
