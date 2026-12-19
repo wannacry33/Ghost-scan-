@@ -28,7 +28,9 @@ h1 b{color:var(--grn)}
 #stage{position:relative;flex:1;overflow:hidden;background:#000}
 #v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cv{position:absolute;inset:0;width:100%;height:100%}
-#read{background:#060b22;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);max-height:42vh;overflow:auto}
+#read{background:#060b22;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);max-height:30vh;overflow:auto}
+#app.min #read{max-height:0;padding:0;overflow:hidden}
+#app.min #stage{flex:1}
 #big{font-size:26px;font-weight:700;margin:0 0 6px}
 #det{color:var(--mut);font-size:14px;white-space:pre-line}
 #act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -46,7 +48,7 @@ footer{max-width:720px;margin:8px auto 32px;padding:0 16px;color:var(--mut);font
 <footer>Lit l'environnement, les structures, le son, la lumière et ton orientation — jamais pour identifier ou pister une personne. Les mesures sont indicatives, non certifiées. Usage chez toi ou avec autorisation.</footer>
 
 <div id="app">
-  <div id="bar"><button id="back">‹ Menu</button><span id="mName"></span></div>
+  <div id="bar"><button id="back">‹ Menu</button><span id="mName"></span><button id="mMin">⤢</button></div>
   <div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="cv"></canvas></div>
   <div id="read"><div id="big">—</div><div id="det"></div><div id="act"></div><div class="note" id="note"></div></div>
 </div>
@@ -80,8 +82,9 @@ async function ensureCam(){
     S.camState='ok';return true;
   }catch(e){S.camState=e&&e.name==='NotAllowedError'?'refusée':'indisponible';return false}
 }
-function camReady(){return v.videoWidth>0&&!v.paused&&!v.ended}
-function grabPixels(){if(v.paused)v.play().catch(()=>{});if(!v.videoWidth||!AW)return new Uint8ClampedArray(Math.max(4,AW*AH*4));acg.drawImage(v,0,0,AW,AH);return acg.getImageData(0,0,AW,AH).data}
+function ensureDims(){if(!v.videoWidth)return;const k=160/Math.max(v.videoWidth,v.videoHeight),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);if(w!==AW||h!==AH){AW=w;AH=h;ac.width=AW;ac.height=AH}}
+function camReady(){ensureDims();return v.videoWidth>0&&AW>0&&!v.paused&&!v.ended}
+function grabPixels(){if(v.paused)v.play().catch(()=>{});ensureDims();if(!v.videoWidth||!AW)return new Uint8ClampedArray(4);acg.drawImage(v,0,0,AW,AH);return acg.getImageData(0,0,AW,AH).data}
 // ---- accès micro ----
 async function ensureMic(){
   if(S.analyser)return true;
@@ -448,6 +451,7 @@ for(const[id,desc,tag]of order){const b=document.createElement('button');b.class
   b.innerHTML='<b></b><span></span><em></em>';b.children[0].textContent=M[id].name;b.children[1].textContent=desc;b.children[2].textContent=tag;
   b.onclick=()=>open(id);menu.appendChild(b)}
 $('back').onclick=close;
+$('mMin').onclick=()=>{$('app').classList.toggle('min');fit()};
 $('stage').addEventListener('click',()=>{if(active&&active.needs.includes('cam'))v.play().catch(()=>{})});
 fit();
 }
