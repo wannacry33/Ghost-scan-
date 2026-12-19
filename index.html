@@ -273,22 +273,27 @@ function visionMod(mode,label,watermark){return{name:label,needs:['cam'],start()
 M.night=visionMod('night','Vision nocturne','Amplifie numériquement la lumière captée. Rien à amplifier dans le noir complet.');
 M.thermal=visionMod('thermal','Thermique simulé','Fausses couleurs de la luminosité. PAS une mesure de température.');
 // -- Reconnaissance IA --
-let det2=null,detState='non chargé',life2=[];
+let det2=null,detState='non chargé',life2=[],aiLoading=false,aiLast=0,aiTs=0,aiMs=0;
+function loadAi(){
+  if(det2||aiLoading)return;aiLoading=true;detState='chargement du modèle…';
+  const mp='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
+  import(mp+'/vision_bundle.mjs').then(async mod=>{
+    const fs=await mod.FilesetResolver.forVisionTasks(mp+'/wasm');
+    const opt={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite',delegate:'GPU'},runningMode:'VIDEO',scoreThreshold:0.4,maxResults:8};
+    try{det2=await mod.ObjectDetector.createFromOptions(fs,opt)}catch(e){opt.baseOptions.delegate='CPU';det2=await mod.ObjectDetector.createFromOptions(fs,opt)}
+    detState='prêt';note('Modèle chargé. Pointe la caméra.');
+  }).catch(e=>{detState='indisponible (connexion ?)';note('Modèle IA indisponible. Vérifie ta connexion et recharge.')}).finally(()=>{aiLoading=false});
+}
 M.ai={name:'Reconnaissance IA',needs:['cam'],
-  async start(){note('Reconnaît objets, animaux et personnes (catégories, pas d\'identité). Chargement du modèle…');
-    if(det2)return;detState='chargement…';
-    try{const mp='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';const {FilesetResolver,ObjectDetector}=await import(mp+'/vision_bundle.mjs');
-      const fs=await FilesetResolver.forVisionTasks(mp+'/wasm');
-      const opt={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite',delegate:'GPU'},runningMode:'VIDEO',scoreThreshold:0.4,maxResults:8};
-      try{det2=await ObjectDetector.createFromOptions(fs,opt)}catch(e){opt.baseOptions.delegate='CPU';det2=await ObjectDetector.createFromOptions(fs,opt)}
-      detState='prêt';note('Modèle chargé.');
-    }catch(e){detState='indisponible (hors ligne ?)';note('Modèle IA indisponible ici.')}},
-  frame(W,H){const d=grabPixels();drawCam(W,H,d);
-    if(det2&&v.readyState>=2){try{const r=det2.detectForVideo(v,performance.now());life2=r.detections||[]}catch(e){}}
+  start(){note('Reconnaît objets, animaux et personnes (catégories, pas d\'identité). Le modèle se charge en arrière-plan, la caméra reste fluide.');loadAi();},
+  frame(W,H){const d=grabPixels();drawCam(W,H,d);const now=performance.now();
+    // inférence throttlée (~4/s) pour ne pas figer le téléphone ; horodatage strictement croissant
+    if(det2&&v.readyState>=2&&now-aiLast>240){aiLast=now;const t0=now;let ts=Math.max(aiTs+1,Math.round(now));aiTs=ts;
+      try{const r=det2.detectForVideo(v,ts);life2=r.detections||[];aiMs=performance.now()-t0}catch(e){}}
     const sx=W/v.videoWidth,sy=H/v.videoHeight;g.lineWidth=2*DPR;g.font='600 '+Math.round(15*DPR)+'px system-ui';
     for(const o of life2){const c=o.categories&&o.categories[0],b=o.boundingBox;if(!c||!b)continue;
       g.strokeStyle='#38d6ff';g.strokeRect(b.originX*sx,b.originY*sy,b.width*sx,b.height*sy);g.fillStyle='#38d6ff';g.fillText(c.categoryName+' '+Math.round(c.score*100)+'%',b.originX*sx+4,b.originY*sy-6)}
-    big('Reconnaissance');det('Modèle : '+detState+' · '+life2.length+' objet(s)');
+    big(det2?'Reconnaissance':'Chargement…');det('Modèle : '+detState+(det2?' · '+life2.length+' objet(s) · '+aiMs.toFixed(0)+' ms':''));
   }};
 
 
