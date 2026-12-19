@@ -4,566 +4,421 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#03050f">
-<title>Ghost scan filtré</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
-<script>
-addEventListener('error',function(e){var b=document.getElementById('banner');if(b)b.textContent='Erreur script : '+(e.message||'inconnue')+' (ligne '+(e.lineno||'?')+')'});
-addEventListener('unhandledrejection',function(e){var b=document.getElementById('banner');if(b)b.textContent='Erreur : '+((e.reason&&(e.reason.message||e.reason.name))||e.reason)});
-setTimeout(function(){if(!window.__gsReady){var b=document.getElementById('banner');if(b)b.textContent='Le script ne s’est pas lancé : mets Safari à jour ou recharge la page.'}},3000);
-</script>
+<title>Outil de renseignement</title>
+<meta name="claude:search" content="Une boîte à outils de renseignement capteur pour iPhone, dans le navigateur. Regroupe en un menu : détecteur de présence multi-capteurs, sismographe, spectrogramme audio, sonomètre, luxmètre, colorimètre, niveau à bulle, boussole, fréquence cardiaque, carte de chaleur, vision nocturne et thermique simulé, reconnaissance d'objets par IA. Lit l'environnement, pas les personnes.">
 <style>
-:root{color-scheme:dark;--bg:#03050f;--ink:#dfe9ff;--mut:#8b9bc4;--line:#1a2552;--grn:#5dff8f;--mag:#ff4fd8;--cy:#38d6ff;--amb:#ffc24a}
+:root{color-scheme:dark;--bg:#03050f;--pan:#070d24;--ink:#e2ebff;--mut:#8b9bc4;--line:#17224d;--blue:#2347d6;--grn:#5dff8f;--amb:#ffc24a;--cy:#38d6ff;--mag:#ff4fd8}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 110px) env(safe-area-inset-left)}
-h1{font-size:26px;line-height:1.1;margin:14px 16px 4px}
+html,button{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1{font-size:26px;margin:16px 16px 2px;line-height:1.1}
 h1 b{color:var(--grn)}
-.sub{margin:0 16px 10px;color:var(--mut);font-size:14px}
-#stage{--ar:0.5625;position:relative;margin:0 auto;max-width:520px;width:min(100%,calc(58svh * var(--ar)));aspect-ratio:var(--ar);background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-#go{white-space:nowrap;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;font-size:18px;font-weight:700;padding:16px 26px;background:var(--grn);color:#03140a;border-color:var(--grn);border-radius:14px}
-#v,#ov{position:absolute;inset:0;width:100%;height:100%}
-#v{object-fit:fill}
-#ov{touch-action:none}
-#banner{pointer-events:none;position:absolute;left:0;right:0;top:0;padding:8px 12px;background:#000b;font-weight:700;font-size:15px}
-#ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;max-width:560px;margin:auto}
-#hud{display:none}
-body.fs{overflow:hidden}
-body.fs #wrap{position:fixed;inset:0;z-index:50;background:#000;overflow:hidden}
-body.fs #stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100vw,calc(100dvh * var(--ar)));max-width:none;aspect-ratio:var(--ar);border:0;border-radius:0;margin:0}
-body.fs #banner{display:none}
-body.fs #hud{display:flex;flex-direction:column;justify-content:space-between;position:absolute;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 12px)}
-#hud span{background:#000b;padding:6px 10px;border-radius:8px;font-size:14px;font-weight:700}
-#hudTop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-#hudMid{margin-top:6px;flex:1;font-size:12px}#hudMid span{font-size:12px;font-weight:500;color:#b9c6ea}
-#hudBot{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-#hud button{pointer-events:auto;background:#0b1236d9;font-size:14px;padding:8px 10px}
-#hud button.on{background:var(--grn);color:#03140a}
-button{font:inherit;font-size:15px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2a3a80;background:#0b1236;color:var(--ink)}
-button:disabled{opacity:.4}
-button.on{background:var(--grn);color:#03140a;border-color:var(--grn)}
-.row{display:flex;gap:10px;align-items:center;padding:0 16px;max-width:560px;margin:auto;color:var(--mut);font-size:14px}
-input[type=range]{flex:1;accent-color:var(--grn);height:44px}
-section{max-width:560px;margin:10px auto;padding:0 16px}
-h2{font-size:17px;margin:14px 0 6px;color:var(--grn)}
-.f{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
-.f i{font-style:normal;color:var(--mut)}
-.f span:last-child{font-variant-numeric:tabular-nums;color:var(--amb)}
-#log{list-style:none;padding:0;margin:0}
-#log li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
-#log img{width:110px;border-radius:6px;display:block}
-#log .rq{opacity:.55}
-#log a{color:var(--cy)}
-footer{max-width:560px;margin:16px auto 40px;padding:0 16px;color:var(--mut);font-size:13px}
+.sub{margin:0 16px 12px;color:var(--mut);font-size:14px}
+#menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 16px 32px;max-width:720px;margin:auto}
+.tile{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:92px;text-align:left;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.tile:active{border-color:var(--grn)}
+.tile b{font-size:16px}
+.tile span{color:var(--mut);font-size:12.5px;line-height:1.35}
+.tile em{font-style:normal;font-size:11px;color:var(--amb)}
+#app{display:none;position:fixed;inset:0;z-index:10;background:#000;flex-direction:column}
+#app.on{display:flex}
+#bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#060b22ee}
+#bar button{font:inherit;font-size:15px;padding:8px 12px;border-radius:10px;border:1px solid #2a3a80;background:#0b1236;color:var(--ink)}
+#mName{font-weight:700;flex:1}
+#stage{position:relative;flex:1;overflow:hidden;background:#000}
+#v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#read{background:#060b22;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);max-height:42vh;overflow:auto}
+#big{font-size:26px;font-weight:700;margin:0 0 6px}
+#det{color:var(--mut);font-size:14px;white-space:pre-line}
+#act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#act button{font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;border:1px solid #2a3a80;background:#0b1236;color:var(--ink)}
+#act button.on{background:var(--grn);color:#03140a;border-color:var(--grn)}
+.note{color:var(--amb);font-size:12.5px;margin-top:8px}
+footer{max-width:720px;margin:8px auto 32px;padding:0 16px;color:var(--mut);font-size:12.5px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<h1>Ghost scan <b>filtré</b></h1>
-<p class="sub">Détecteur d'anomalies visuelles. Il écarte les causes connues de faux positifs et ne garde que ce qu'il n'explique pas. <b style="color:var(--amb)">Version 1.4</b></p>
-<div id="wrap"><div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="banner">Pose l'iPhone sur un support, puis touche Démarrer.</div><button id="go">Démarrer la caméra</button></div>
-<div id="hud"><div id="hudTop"><span id="hStat">—</span><span id="hCnt">—</span></div>
-<div id="hudMid"><span id="hF">—</span></div>
-<div id="hudBot"><button data-a="calib">Recalibrer</button><button data-a="zones">Zones</button><button data-a="view">Vue</button><button data-a="film" id="hFilm">Filmer</button><button data-a="s-">Sens −</button><button data-a="s+">Sens +</button><button data-a="exit">Quitter</button></div></div></div>
-<div id="ctl">
-<button id="start">Démarrer</button>
-<button id="calib" disabled>Recalibrer</button>
-<button id="zones" disabled>Zones exclues</button>
-<button id="clr" disabled>Effacer zones</button>
-<button id="fsb" disabled>Plein écran</button>
-<button id="view">Vue : scan</button>
-<button id="film" disabled>Filmer le scan</button>
-<button id="filmSave" hidden>Enregistrer la vidéo</button>
-<button id="exp" disabled>Exporter le journal</button>
+<h1>Outil de <b>renseignement</b></h1>
+<p class="sub">Boîte à outils capteur pour iPhone. Choisis un module. Chaque capteur demande son autorisation au besoin.</p>
+<div id="menu"></div>
+<footer>Lit l'environnement, les structures, le son, la lumière et ton orientation — jamais pour identifier ou pister une personne. Les mesures sont indicatives, non certifiées. Usage chez toi ou avec autorisation.</footer>
+
+<div id="app">
+  <div id="bar"><button id="back">‹ Menu</button><span id="mName"></span></div>
+  <div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="cv"></canvas></div>
+  <div id="read"><div id="big">—</div><div id="det"></div><div id="act"></div><div class="note" id="note"></div></div>
 </div>
-<div class="row"><label for="sens">Sensibilité</label><input id="sens" type="range" min="1" max="10" value="5"><span id="sensV">5</span></div>
-<section>
-<h2>Filtres</h2>
-<div class="f"><b>1</b><span>Calibration<br><i id="f1">à faire</i></span><span id="c1"></span></div>
-<div class="f"><b>2</b><span>Bougé du téléphone<br><i id="f2">—</i></span><span id="c2">0</span></div>
-<div class="f"><b>3</b><span>Lumière<br><i id="f3">—</i></span><span id="c3">0</span></div>
-<div class="f"><b>4</b><span>Personnes et animaux<br><i id="f4">modèle non chargé</i></span><span id="c4">0</span></div>
-<div class="f"><b>5</b><span>Bruit (trop bref, trop petit, trajet incohérent)<br><i id="f5">—</i></span><span id="c5">0</span></div>
-<div class="f"><b>6</b><span>Zones exclues<br><i id="f6">aucune</i></span><span id="c6"></span></div>
-<div class="f"><b>7</b><span>Non expliqués (journal)<br><i id="f7">analyse : — im/s</i></span><span id="c7">0</span></div>
-</section>
-<section>
-<h2>Journal des événements non expliqués</h2>
-<ul id="log"></ul>
-</section>
-<footer>« Non expliqué » veut dire qu'aucun filtre connu ne correspond, pas qu'il s'agit d'un phénomène paranormal. Causes fréquentes restantes : reflets, écrans, insectes, objets qui tombent, limites du modèle d'IA. Usage personnel : ne filme personne dans un lieu privé sans son accord.</footer>
+
 <script type="module">
 {
-const VER='1.4';window.__gsReady=true;
-const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
-const MODEL='https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite';
-const LIFE=new Set(['person','cat','dog','bird','horse','sheep','cow','bear','elephant','zebra','giraffe']);
-const FR={person:'personne',cat:'chat',dog:'chien',bird:'oiseau',horse:'cheval',sheep:'mouton',cow:'vache',bear:'ours',elephant:'éléphant',zebra:'zèbre',giraffe:'girafe'};
-const WARM_MS=1500,CALIB_MS=10000,STEP_MS=66,MINF=8,DECIDE_N=36;
 const $=i=>document.getElementById(i);
-const v=$('v'),ov=$('ov'),og=ov.getContext('2d');
-const an=document.createElement('canvas'),ag=an.getContext('2d',{willReadFrequently:true});
-const fc=document.createElement('canvas'),fcg=fc.getContext('2d');
-let AW=0,AH=0,N=0,VW=0,VH=0,Lr,Y,mu,va,fg,fg2,excl,lab,sum,sq,fimg;
-let stream=null,state='idle',t0=0,calibN=0,calibM=[],flickBase=0.01,noiseSig=0,calibTries=0,calibMsg='',calibMsgUntil=0,calibP=0,camLocked=false;
-const VA_MAX=225;
-let gHist=[],shakeUntil=0,lightUntil=0,rot=0,gyro='non demandé',lastMotion=0;
-let det=null,detState='non chargé',detMs=0,lastDet=0,life=[];
-let tracks=[],nextId=1,events=[],rec=null,recType='';
-const rej={shake:0,light:0,life:0,noise:0};
-let zones=[],zoneMode=false,drag=null,view='scan',last=0,frames=0,fpsT=0,fps=0,DPR=1;
-let D,E,M,T,DB,PX,PY,C,G,parts=[],himg,lo=0,hi=255,film=null,filmChunks=[],filmBlob=null,filmExt='mp4';
-const hz=document.createElement('canvas'),hg=hz.getContext('2d');
-const COLS=['#14309a','#1b4fc8','#1a86d0','#19c3b0','#3ff09a'];
-const cam={expo:'—',wb:'—',focus:'—'};
-try{zones=JSON.parse(localStorage.getItem('gs-zones')||'[]')}catch(e){zones=[]}
+const v=$('v'),cv=$('cv'),g=cv.getContext('2d');
+const ac=document.createElement('canvas'),acg=ac.getContext('2d',{willReadFrequently:true}); // analyse caméra réduite
+let AW=0,AH=0,DPR=1;
+// capteurs partagés
+const S={cam:null,camState:'off',audioCtx:null,analyser:null,freq:null,time:null,sndState:'off',
+  motionOn:false,accel:{x:0,y:0,z:0},grav:{x:0,y:0,z:0},rot:0,vibPeak:0,motionState:'off',
+  compassOn:false,heading:null,compassState:'off'};
+let active=null,raf=0;
 
-const mean=a=>a.reduce((s,x)=>s+x,0)/Math.max(a.length,1);
-const std=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)*(x-m))))};
-const say=t=>{$('banner').textContent=t;const h=$('hStat');if(h)h.textContent=t};
-const hhmmss=d=>d.toLocaleTimeString('fr-FR');
-const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())};
+function fit(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR)}
+addEventListener('resize',fit);
+const big=t=>{$('big').textContent=t},det=t=>{$('det').textContent=t},note=t=>{$('note').textContent=t||''};
 
-function setup(){
-  VW=v.videoWidth;VH=v.videoHeight;const k=160/Math.max(VW,VH);
-  AW=Math.round(VW*k);AH=Math.round(VH*k);N=AW*AH;
-  an.width=fc.width=AW;an.height=fc.height=AH;fimg=fcg.createImageData(AW,AH);
-  Lr=new Float32Array(N);Y=new Float32Array(N);mu=new Float32Array(N);va=new Float32Array(N);
-  fg=new Uint8Array(N);fg2=new Uint8Array(N);excl=new Uint8Array(N);lab=new Int32Array(N);
-  sum=new Float64Array(N);sq=new Float64Array(N);
-  C=new Uint8Array(N);G=new Float32Array(N);parts=[];D=new Float32Array(N);E=new Float32Array(N);M=new Float32Array(N);T=new Float32Array(N);DB=new Float32Array(N);PX=new Float32Array(N);PY=new Float32Array(N);
-  hz.width=AW;hz.height=AH;himg=hg.createImageData(AW,AH);lo=0;hi=255;
-  $('stage').style.setProperty('--ar',(VW/VH).toFixed(4));
-  rasterZones();resize();
+// ---- accès caméra ----
+async function ensureCam(){
+  if(S.cam)return true;
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){S.camState='HTTPS requis';return false}
+  try{S.cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    v.srcObject=S.cam;await v.play().catch(()=>{});await new Promise(r=>{if(v.videoWidth)r();else v.onloadedmetadata=()=>r()});
+    const k=160/Math.max(v.videoWidth,v.videoHeight);AW=Math.round(v.videoWidth*k);AH=Math.round(v.videoHeight*k);ac.width=AW;ac.height=AH;
+    S.camState='ok';return true;
+  }catch(e){S.camState=e&&e.name==='NotAllowedError'?'refusée':'indisponible';return false}
 }
-function resize(){const r=ov.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);ov.width=Math.round(r.width*DPR);ov.height=Math.round(r.height*DPR)}
-addEventListener('resize',resize);
-
-function rasterZones(){
-  if(!excl)return;excl.fill(0);
-  for(const z of zones){const x0=Math.floor(z.x*AW),y0=Math.floor(z.y*AH),x1=Math.ceil((z.x+z.w)*AW),y1=Math.ceil((z.y+z.h)*AH);
-    for(let y=Math.max(0,y0);y<Math.min(AH,y1);y++)for(let x=Math.max(0,x0);x<Math.min(AW,x1);x++)excl[y*AW+x]=1}
-  try{localStorage.setItem('gs-zones',JSON.stringify(zones))}catch(e){}
+function grabPixels(){acg.drawImage(v,0,0,AW,AH);return acg.getImageData(0,0,AW,AH).data}
+// ---- accès micro ----
+async function ensureMic(){
+  if(S.analyser)return true;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC){S.sndState='non supporté';return false}
+  try{const as=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    S.audioCtx=new AC();await S.audioCtx.resume().catch(()=>{});
+    const src=S.audioCtx.createMediaStreamSource(as);S.analyser=S.audioCtx.createAnalyser();S.analyser.fftSize=2048;
+    S.freq=new Uint8Array(S.analyser.frequencyBinCount);S.time=new Uint8Array(S.analyser.fftSize);src.connect(S.analyser);
+    S.sndState='ok';return true;
+  }catch(e){S.sndState=e&&e.name==='NotAllowedError'?'refusé':'indisponible';return false}
 }
-
-function grab(){
-  ag.drawImage(v,0,0,AW,AH);const d=ag.getImageData(0,0,AW,AH).data;let s=0,c=0;
-  for(let i=0;i<N;i++){const l=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];Lr[i]=l;if(!excl[i]){s+=l;c++}}
-  return c?s/c:0;
-}
-// gain global robuste : médiane du rapport image/fond, insensible à un objet qui occupe moins de la moitié de l'image
-function robustGain(){
-  const r=[];for(let i=0;i<N;i+=5){if(excl[i]||mu[i]<12)continue;r.push(Lr[i]/mu[i])}
-  if(r.length<20)return 1;r.sort((a,b)=>a-b);return r[r.length>>1];
-}
-// bougé vu dans l'image : si décaler toute l'image de quelques pixels la recale mieux sur le fond, c'est le téléphone qui a bougé
-// mesuré sur les contours du décor : un décalage ne se voit que là
-let edges=new Int32Array(0),edgesAt=0;
-function buildEdges(){
-  const R=3,out=[];
-  for(let y=R+1;y<AH-R-1;y++)for(let x=R+1;x<AW-R-1;x++){const i=y*AW+x;if(excl[i])continue;
-    const g=Math.abs(mu[i+1]-mu[i-1])+Math.abs(mu[i+AW]-mu[i-AW]);if(g>16)out.push(i)}
-  for(let k=out.length-1;k>0;k--){const j=(Math.random()*(k+1))|0;[out[k],out[j]]=[out[j],out[k]]}
-  edges=Int32Array.from(out.slice(0,2500));
-}
-function globalShift(now){
-  if(now-edgesAt>2000){buildEdges();edgesAt=now}
-  if(edges.length<40)return false;
-  const R=3,sad=(dx,dy)=>{let t=0;const o=dy*AW+dx;for(let k=0;k<edges.length;k++){const i=edges[k];t+=Math.abs(Y[i+o]-mu[i])}return t/edges.length};
-  const s0=sad(0,0);if(s0<noiseSig*2+3)return false;
-  let best=s0,bx=0,by=0;
-  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(!dx&&!dy)continue;const q=sad(dx,dy);if(q<best){best=q;bx=dx;by=dy}}
-  return (bx||by)&&best<0.75*s0;
-}
-
-function calibStep(m,now){
-  if(now-t0<WARM_MS){say('Mise au point… ne touche plus le téléphone');return}
-  if(now-lastMotion<500&&rot>10){restartCalib(now,'Le téléphone bouge : pose-le sur un support, la calibration recommence');return}
-  if(calibN===0&&!camLocked){camLocked=true;lockCamera()}
-  for(let i=0;i<N;i++){sum[i]+=Lr[i];sq[i]+=Lr[i]*Lr[i]}
-  calibN++;calibM.push(m);
-  const left=Math.max(0,(WARM_MS+CALIB_MS-(now-t0))/1000);
-  calibP=1-left*1000/CALIB_MS;
-  say(now<calibMsgUntil?calibMsg:'Calibration '+left.toFixed(0)+' s : laisse le champ vide et immobile');
-  if(left<=0&&calibN>=20){
-    let ns=0;for(let i=0;i<N;i++){const a=sum[i]/calibN;mu[i]=a;const vv=Math.max(sq[i]/calibN-a*a,4);ns+=Math.sqrt(vv);va[i]=Math.min(vv,VA_MAX)}
-    const nsm=ns/N;
-    // bruit trop fort = téléphone tenu en main ou mouvement dans le champ : on recommence (2 essais max)
-    if(nsm>8&&calibTries<2){calibTries++;restartCalib(now,'Image trop instable (bruit '+nsm.toFixed(1)+') : pose l’iPhone immobile, nouvel essai '+calibTries+'/2');return}
-    noiseSig=nsm;const mm=mean(calibM);flickBase=std(calibM)/Math.max(mm,1);
-    state='watch';gHist=[];tracks=[];say('Surveillance active');
-  }
-}
-
-function restartCalib(now,msg){t0=now-WARM_MS;calibN=0;calibM=[];sum.fill(0);sq.fill(0);calibMsg=msg;calibMsgUntil=now+3500;say(msg)}
-// 1 = en analyse, 2 = non expliqué, 3 = vivant, 4 = rejeté ; G = empreinte laissée par les anomalies (s'efface en ~10 s)
-function cats(){
-  for(let i=0;i<N;i++){if(!fg2[i]&&(view!=='scan'||M[i]<0.05))C[i]=0;G[i]*=0.985}
-  for(const t of tracks){if(t.miss)continue;const b=t.b,ver=t.verdict;
-    const c=ver?(ver==='unexplained'?2:ver==='life'?3:4):(t.n>=3&&verdictOf(t)==='life'?3:1);
-    for(let y=Math.max(0,b.y0-2);y<=Math.min(AH-1,b.y1+2);y++)for(let x=Math.max(0,b.x0-2);x<=Math.min(AW-1,b.x1+2);x++){const i=y*AW+x;if(fg2[i]){C[i]=c;if(c===2)G[i]=1}}}
-}
-function watchStep(now){
-  const g=robustGain();
-  gHist.push([now,g]);while(gHist.length&&now-gHist[0][0]>1000)gHist.shift();
-  const gs=gHist.map(a=>a[1]),jump=Math.abs(g-gHist[0][1])/Math.max(g,0.05);
-  if(jump>0.06||(gs.length>5&&std(gs)/Math.max(mean(gs),0.05)>flickBase*3+0.015))lightUntil=now+800;
-  const inv=1/Math.max(g,0.05);
-  for(let i=0;i<N;i++)Y[i]=Lr[i]*inv;
-  if(now-lastMotion<500&&rot>10)shakeUntil=now+700;
-  const sens=+$('sens').value,kS=6.5-sens*0.4,floor=10;
-  for(let i=0;i<N;i++){fg[i]=0;if(excl[i])continue;if(Math.abs(Y[i]-mu[i])>Math.max(kS*Math.sqrt(va[i]),floor))fg[i]=1}
-  let nf=0;fg2.fill(0);
-  for(let y=1;y<AH-1;y++)for(let x=1;x<AW-1;x++){const i=y*AW+x;
-    const c=fg[i-AW-1]+fg[i-AW]+fg[i-AW+1]+fg[i-1]+fg[i]+fg[i+1]+fg[i+AW-1]+fg[i+AW]+fg[i+AW+1];
-    if(c>=5){fg2[i]=1;nf++}}
-  if(nf/N>0.35||globalShift(now))shakeUntil=now+700;
-  // après un bougé ou un changement d'éclairage, le fond est réappris vite, objets compris
-  const reset=now<lightUntil||now<shakeUntil;
-  for(let i=0;i<N;i++){const d=Y[i]-mu[i];
-    if(reset){mu[i]+=d*0.25;va[i]+=(d*d-va[i])*0.05;if(va[i]<4)va[i]=4}
-    else if(fg2[i])mu[i]+=d*0.0015;
-    else{mu[i]+=d*0.02;va[i]+=(d*d-va[i])*0.02;if(va[i]<4)va[i]=4;else if(va[i]>VA_MAX)va[i]=VA_MAX}}
-  trackStep(blobs(),now);
-  cats();
-}
-
-function blobs(){
-  lab.fill(0);const out=[],st=[];let L=0;const minA=Math.max(12,N*0.002);
-  for(let i=0;i<N;i++){if(!fg2[i]||lab[i])continue;L++;lab[i]=L;st.push(i);
-    let a=0,sx=0,sy=0,x0=AW,y0=AH,x1=0,y1=0;
-    while(st.length){const j=st.pop(),x=j%AW,y=(j-x)/AW;a++;sx+=x;sy+=y;
-      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-      if(x>0&&fg2[j-1]&&!lab[j-1]){lab[j-1]=L;st.push(j-1)}
-      if(x<AW-1&&fg2[j+1]&&!lab[j+1]){lab[j+1]=L;st.push(j+1)}
-      if(y>0&&fg2[j-AW]&&!lab[j-AW]){lab[j-AW]=L;st.push(j-AW)}
-      if(y<AH-1&&fg2[j+AW]&&!lab[j+AW]){lab[j+AW]=L;st.push(j+AW)}}
-    out.push({a,sx,sy,x0,y0,x1,y1})}
-  // fusion des morceaux proches (un corps se coupe souvent en plusieurs taches)
-  let merged=true;
-  while(merged){merged=false;
-    for(let p=0;p<out.length&&!merged;p++)for(let q=p+1;q<out.length;q++){const A=out[p],B=out[q],m=4;
-      if(A.x0-m<=B.x1&&B.x0-m<=A.x1&&A.y0-m<=B.y1&&B.y0-m<=A.y1){
-        out[p]={a:A.a+B.a,sx:A.sx+B.sx,sy:A.sy+B.sy,x0:Math.min(A.x0,B.x0),y0:Math.min(A.y0,B.y0),x1:Math.max(A.x1,B.x1),y1:Math.max(A.y1,B.y1)};
-        out.splice(q,1);merged=true;break}}}
-  return out.filter(b=>b.a>=minA).map(b=>({...b,cx:b.sx/b.a,cy:b.sy/b.a}));
-}
-
-function lifeHit(b,now){
-  const ba=(b.x1-b.x0+1)*(b.y1-b.y0+1);
-  for(const d of life){if(now-d.t>1200)continue;const ex=d.w*0.2,ey=d.h*0.2;
-    const ix=Math.min(b.x1+1,d.x+d.w+ex)-Math.max(b.x0,d.x-ex),iy=Math.min(b.y1+1,d.y+d.h+ey)-Math.max(b.y0,d.y-ey);
-    if(ix>0&&iy>0&&ix*iy>0.3*ba)return d.cat}
-  return null;
-}
-
-function trackStep(bl,now){
-  const diag=Math.hypot(AW,AH);
-  for(const t of tracks)t.hit=false;
-  for(const b of bl){let best=null,bd=1e9;
-    for(const t of tracks){if(t.hit)continue;const d=Math.hypot(b.cx-t.cx,b.cy-t.cy);if(d<bd){bd=d;best=t}}
-    let t=best&&bd<0.3*diag?best:null;
-    if(!t){t={id:nextId++,n:0,fs:0,fl:0,fv:0,jumps:0,miss:0,maxA:0,cat:'',start:now,verdict:'',ev:null,path:[]};tracks.push(t)}
-    else if(bd>0.18*diag)t.jumps++;
-    t.hit=true;t.miss=0;t.n++;t.cx=b.cx;t.cy=b.cy;t.b=b;t.last=now;
-    if(t.path.length<200)t.path.push([+(b.cx/AW).toFixed(3),+(b.cy/AH).toFixed(3)]);
-    if(now<shakeUntil)t.fs++;if(now<lightUntil)t.fl++;
-    const c=lifeHit(b,now);if(c){t.fv++;t.cat=c}
-    if(b.a>t.maxA){t.maxA=b.a;t.snapB=b}
-    if(t.n===3&&now>=shakeUntil)startClip(t);
-    if(t.n===DECIDE_N&&!t.verdict)decide(t,now,false)}
-  for(const t of tracks)if(!t.hit)t.miss++;
-  for(const t of tracks.filter(t=>t.miss>6))decide(t,now,true);
-  tracks=tracks.filter(t=>t.miss<=6);
-}
-function verdictOf(t){
-  if(t.fv/t.n>0.25)return'life';
-  if(t.fs/t.n>0.3)return'shake';
-  if(t.fl/t.n>0.3)return'light';
-  if(t.n<MINF||t.jumps>2)return'noise';
-  return'unexplained';
-}
-function decide(t,now,final){
-  const v2=verdictOf(t);
-  if(!t.verdict&&v2==='unexplained')logEvent(t,now);
-  if(t.ev&&v2!=='unexplained'&&final){t.ev.requal=v2==='life'?(FR[t.cat]||t.cat):lbl(v2);renderLog()}
-  t.verdict=v2;
-  if(final){if(v2!=='unexplained')rej[v2]++;if(t.ev){t.ev.dur=((now-t.start)/1000).toFixed(1);renderLog()}}
-}
-const lbl=k=>({shake:'bougé',light:'lumière',noise:'bruit',life:'vivant',unexplained:'non expliqué'})[k];
-
-function logEvent(t,now){
-  const s=document.createElement('canvas'),k=480/VW;s.width=480;s.height=Math.round(VH*k);
-  const c=s.getContext('2d');c.drawImage(v,0,0,s.width,s.height);const b=t.snapB,q=s.width/AW;
-  c.strokeStyle='#ff4fd8';c.lineWidth=3;c.strokeRect(b.x0*q,b.y0*q,(b.x1-b.x0+1)*q,(b.y1-b.y0+1)*q);
-  const e={id:t.id,heure:new Date(),dur:'en cours',aire:+(100*t.maxA/N).toFixed(2),
-    filtres:{calibration:true,bouge:t.fs/t.n<=0.3,lumiere:t.fl/t.n<=0.3,vivant:t.fv/t.n<=0.25,bruit:t.jumps<=2&&t.n>=MINF,zones:true},
-    gyro,camera:{...cam},detecteur:detState,trajet:t.path,img:s.toDataURL('image/jpeg',0.75),clip:null,requal:''};
-  t.ev=e;events.unshift(e);if(rec&&rec.id===t.id)rec.ev=e;renderLog();
-}
-function renderLog(){
-  const ul=$('log');ul.textContent='';
-  for(const e of events){const li=document.createElement('li');if(e.requal)li.className='rq';
-    const im=document.createElement('img');im.src=e.img;im.alt='Capture de l’événement';li.append(im);
-    const d=document.createElement('div');
-    const t1=document.createElement('b');t1.textContent=e.requal?'Requalifié : '+e.requal:'Non expliqué #'+e.id;d.append(t1,document.createElement('br'));
-    d.append(hhmmss(e.heure)+' · durée '+e.dur+' s · '+e.aire+' % de l’image');d.append(document.createElement('br'));
-    const f=e.filtres;d.append('Bougé '+(f.bouge?'✓':'✗')+' · Lumière '+(f.lumiere?'✓':'✗')+' · Vivant '+(f.vivant?'✓':'✗')+' · Bruit '+(f.bruit?'✓':'✗'));
-    if(e.clip){d.append(document.createElement('br'));const a=document.createElement('a');a.href=e.clip.url;a.download='ghost-'+e.id+'.'+e.clip.ext;a.textContent='Télécharger l’extrait';d.append(a)}
-    li.append(d);ul.append(li)}
-  $('c7').textContent=events.filter(e=>!e.requal).length;
-}
-
-function startClip(t){
-  if(rec||!stream||!window.MediaRecorder)return;
-  if(!recType)recType=['video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
-  if(!recType)return;
-  try{const mr=new MediaRecorder(stream,{mimeType:recType}),ch=[];rec={id:t.id,mr,ev:null};
-    mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
-    mr.onstop=()=>{const r=rec;rec=null;if(r&&r.ev&&ch.length){const b=new Blob(ch,{type:recType});r.ev.clip={url:URL.createObjectURL(b),ext:recType.startsWith('video/mp4')?'mp4':'webm'};renderLog()}};
-    mr.start();setTimeout(()=>{if(mr.state==='recording')mr.stop()},6000)}catch(e){rec=null}
-}
-
-async function lockCamera(){
-  const tr=stream&&stream.getVideoTracks()[0];if(!tr)return;
-  const caps=tr.getCapabilities?tr.getCapabilities():{};
-  for(const [key,k] of [['exposureMode','expo'],['whiteBalanceMode','wb'],['focusMode','focus']]){
-    const modes=caps[key];
-    if(!Array.isArray(modes)||!modes.length){cam[k]='non supporté';continue}
-    const want=['manual','single-shot'].find(m=>modes.includes(m));
-    if(!want){cam[k]='non verrouillable';continue}
-    try{await tr.applyConstraints({advanced:[{[key]:want}]});const s=tr.getSettings()[key];cam[k]=s===want?'verrouillé':'refusé ('+(s||'?')+')'}
-    catch(e){cam[k]='refusé'}}
-}
-
-async function loadDetector(){
-  detState='chargement…';
-  try{
-    const {FilesetResolver,ObjectDetector}=await import(MP+'/vision_bundle.mjs');
-    const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
-    const opt={baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',scoreThreshold:0.4,maxResults:6};
-    try{det=await ObjectDetector.createFromOptions(fs,opt)}
-    catch(e){opt.baseOptions.delegate='CPU';det=await ObjectDetector.createFromOptions(fs,opt)}
-    detState='prêt';
-  }catch(e){det=null;detState='indisponible : les personnes ne sont PAS filtrées'}
-}
-function runDetector(now){
-  if(!det||now-lastDet<200||v.readyState<2)return;lastDet=now;
-  try{const a=performance.now(),r=det.detectForVideo(v,a);detMs=performance.now()-a;const k=AW/VW;
-    life=life.filter(d=>now-d.t<1200);
-    for(const d of r.detections||[]){const c=d.categories&&d.categories[0];if(!c||!LIFE.has(c.categoryName)||!d.boundingBox)continue;const bb=d.boundingBox;
-      life.push({x:bb.originX*k,y:bb.originY*k,w:bb.width*k,h:bb.height*k,cat:c.categoryName,s:c.score,t:now})}}
-  catch(e){}
-}
-
-
-// vue « scan » façon LiDAR : relief SIMULÉ à partir de la luminosité (pas de vraie profondeur), ce qui bouge en vert
-function blur(a,o,r){
-  for(let y=0;y<AH;y++){let s=0,c=0;for(let x=-r;x<AW+r;x++){if(x+r<AW){s+=a[y*AW+x+r];c++}if(x-r-1>=0){s-=a[y*AW+x-r-1];c--}if(x>=0)T[y*AW+x]=s/c}}
-  for(let x=0;x<AW;x++){let s=0,c=0;for(let y=-r;y<AH+r;y++){if(y+r<AH){s+=T[(y+r)*AW+x];c++}if(y-r-1>=0){s-=T[(y-r-1)*AW+x];c--}if(y>=0)o[y*AW+x]=s/c}}
-}
-function scanPrep(){
-  blur(Lr,DB,3);let mn=255,mx=0;
-  for(let i=0;i<N;i++){if(DB[i]<mn)mn=DB[i];if(DB[i]>mx)mx=DB[i]}
-  lo+=(mn-lo)*0.1;hi+=(mx-hi)*0.1;const rg=Math.max(20,hi-lo);
-  for(let i=0;i<N;i++){D[i]=Math.min(1,Math.max(0,(DB[i]-lo)/rg));M[i]=Math.max(M[i]*0.72,state==='watch'?fg2[i]:0)}
-  for(let y=1;y<AH-1;y++)for(let x=1;x<AW-1;x++){const i=y*AW+x;
-    const gx=Lr[i-AW+1]+2*Lr[i+1]+Lr[i+AW+1]-Lr[i-AW-1]-2*Lr[i-1]-Lr[i+AW-1];
-    const gy=Lr[i+AW-1]+2*Lr[i+AW]+Lr[i+AW+1]-Lr[i-AW-1]-2*Lr[i-AW]-Lr[i-AW+1];
-    E[i]=Math.min(1,Math.hypot(gx,gy)/260)}
-}
-function drawScan(W,H){
-  const k=W/720,cw=W/(AW-1),ch=H/(AH-1);
-  og.globalAlpha=1;og.fillStyle='#01020a';og.fillRect(0,0,W,H);
-  const h=himg.data;
-  for(let i=0;i<N;i++){h[i*4]=6;h[i*4+1]=18+D[i]*50+E[i]*60;h[i*4+2]=50+D[i]*170;h[i*4+3]=255}
-  hg.putImageData(himg,0,0);og.imageSmoothingEnabled=true;og.globalAlpha=0.75;og.drawImage(hz,0,0,W,H);og.globalAlpha=1;
-  for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x,dv=D[i];
-    PX[i]=x*cw+(x/AW-0.5)*dv*34*k;PY[i]=y*ch+(dv-0.5)*26*k-M[i]*(C[i]===2?14:6)*k}
-  const paths=COLS.map(()=>new Path2D()),mps=[0,1,2,3,4].map(()=>new Path2D()),ip=[new Path2D(),new Path2D()],now=performance.now();
-  const seg=(a,b)=>{const m=(M[a]+M[b])/2;
-    if(m>0.3){const p=mps[Math.max(C[a],C[b])||1];p.moveTo(PX[a],PY[a]);p.lineTo(PX[b],PY[b]);return}
-    const gi=Math.min(G[a],G[b]);if(gi>0.15){const p=ip[gi>0.5?1:0];p.moveTo(PX[a],PY[a]);p.lineTo(PX[b],PY[b]);return}
-    const v=Math.min(0.999,0.45*(D[a]+D[b])/2+1.1*(E[a]+E[b])/2),p=paths[(v*COLS.length)|0];
-    p.moveTo(PX[a],PY[a]);p.lineTo(PX[b],PY[b])};
-  for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x;if(x<AW-1)seg(i,i+1);if(y<AH-1)seg(i,i+AW)}
-  og.lineWidth=Math.max(1,k);
-  paths.forEach((p,j)=>{og.globalAlpha=0.35+j*0.13;og.strokeStyle=COLS[j];og.stroke(p)});
-  // empreinte : là où une anomalie est passée
-  og.lineWidth=1.2*k;og.strokeStyle='#ff4fd8';og.globalAlpha=0.22;og.stroke(ip[0]);og.globalAlpha=0.5;og.stroke(ip[1]);
-  // rejeté : gris discret ; vivant : bleu clair ; en analyse : vert (comme la vidéo)
-  og.globalAlpha=0.45;og.lineWidth=1*k;og.strokeStyle='#8b9bc4';og.stroke(mps[4]);
-  og.globalAlpha=0.18;og.lineWidth=4*k;og.strokeStyle='#38d6ff';og.stroke(mps[3]);og.globalAlpha=0.85;og.lineWidth=1.2*k;og.strokeStyle='#7fe6ff';og.stroke(mps[3]);
-  og.globalAlpha=0.22;og.lineWidth=5*k;og.strokeStyle='#3dff86';og.stroke(mps[1]);og.globalAlpha=1;og.lineWidth=1.4*k;og.strokeStyle='#a6ffc2';og.stroke(mps[1]);
-  // non expliqué : silhouette spectrale qui scintille
-  const fl=0.75+0.25*Math.sin(now/90)*Math.sin(now/37);
-  og.globalAlpha=0.12*fl;og.lineWidth=14*k;og.strokeStyle='#ff4fd8';og.stroke(mps[2]);
-  og.globalAlpha=0.35*fl;og.lineWidth=6*k;og.stroke(mps[2]);
-  og.globalAlpha=fl;og.lineWidth=1.8*k;og.strokeStyle='#ffffff';og.stroke(mps[2]);
-  // particules qui s'élèvent de l'anomalie
-  const s2=W/AW;
-  for(const t of tracks){if(t.miss||t.verdict!=='unexplained')continue;const b=t.b;
-    for(let q=0;q<4&&parts.length<240;q++)parts.push({x:(b.x0+Math.random()*(b.x1-b.x0+1))*s2,y:(b.y0+Math.random()*(b.y1-b.y0+1))*s2,vy:-(0.6+Math.random()*1.6)*k,vx:(Math.random()-0.5)*0.8*k,t:now})}
-  og.fillStyle='#ffb3f0';
-  parts=parts.filter(p=>now-p.t<1400);
-  for(const p of parts){const a=1-(now-p.t)/1400;p.x+=p.vx*2;p.y+=p.vy*2;og.globalAlpha=a*0.9;og.fillRect(p.x,p.y,2.5*k,2.5*k)}
-  og.globalAlpha=1;
-  // légende manuscrite, fidèle au verdict des filtres
-  const live=tracks.filter(t=>!t.miss);let cap='Scan en cours…';
-  if(state==='calib')cap='Calibration…';
-  else if(live.some(t=>t.verdict==='unexplained'))cap='Anomalie détectée ??';
-  else if(live.some(t=>!t.verdict&&t.n>=3&&verdictOf(t)!=='life'))cap='Regarde bien…';
-  else{const l=live.find(t=>t.verdict==='life'||(t.n>=3&&verdictOf(t)==='life'));if(l)cap='Ce n’est que : '+(FR[l.cat]||l.cat)}
-  og.font=Math.round(52*k)+'px "Patrick Hand", cursive';og.textAlign='center';og.fillStyle='#fff';
-  og.shadowColor='#000';og.shadowBlur=12*k;og.fillText(cap,W/2,H*0.2);og.shadowBlur=0;og.textAlign='left';
-  og.font='700 '+Math.round(20*k)+'px system-ui';og.fillStyle='#9fb3ff';og.textAlign='center';og.fillText('GHOST SCAN · RELIEF SIMULÉ',W/2,H-22*k);og.textAlign='left';
-  if(film&&film.state==='recording'){og.fillStyle='#ff3b3b';og.beginPath();og.arc(W-30*k,H-30*k,10*k,0,7);og.fill()}
-}
-
-// ce que l'analyse cherche, rendu à l'écran : balayage, réticules et liste des filtres évalués en direct
-function drawSearch(now,W,H,s){
-  const k=W/720;
-  if(state==='calib'){
-    const y=((now/1800)%1)*H,g=og.createLinearGradient(0,y-60*k,0,y);g.addColorStop(0,'rgba(93,255,143,0)');g.addColorStop(1,'rgba(93,255,143,0.35)');
-    og.fillStyle=g;og.fillRect(0,y-60*k,W,60*k);og.fillStyle='#5dff8f';og.fillRect(0,y,W,2*k);
-    const bw=W*0.7,bx=(W-bw)/2,by=H*0.86;og.fillStyle='#0008';og.fillRect(bx,by,bw,14*k);og.fillStyle='#5dff8f';og.fillRect(bx,by,bw*Math.max(0,Math.min(1,calibP)),14*k);
-    og.font='600 '+Math.round(22*k)+'px system-ui';og.textAlign='center';og.fillStyle='#dfe9ff';og.fillText('Apprentissage du décor',W/2,by-12*k);og.textAlign='left';
-    return;
-  }
-  if(state!=='watch')return;
-  // balayage permanent
-  const y=((now/2600)%1)*H,g=og.createLinearGradient(0,y-80*k,0,y);g.addColorStop(0,'rgba(56,214,255,0)');g.addColorStop(1,'rgba(56,214,255,0.22)');
-  og.fillStyle=g;og.fillRect(0,y-80*k,W,80*k);og.fillStyle='rgba(160,240,255,0.8)';og.fillRect(0,y,W,1.5*k);
-  // personnes / animaux vus par l'IA
-  og.lineWidth=2*k;og.font='600 '+Math.round(18*k)+'px system-ui';
-  for(const d of life){if(now-d.t>400)continue;bracket(d.x*s,d.y*s,d.w*s,d.h*s,'#38d6ff',k,0);og.fillStyle='#38d6ff';og.fillText('IA : '+(FR[d.cat]||d.cat)+' '+Math.round(d.s*100)+' %',d.x*s,d.y*s-8*k)}
-  // chaque objet suivi : réticule animé + filtres
-  for(const t of tracks){if(t.miss)continue;const b=t.b,ver=t.verdict||(t.n<MINF?'':verdictOf(t));
-    const col=ver==='unexplained'?'#ff4fd8':ver==='life'?'#38d6ff':ver?'#8b9bc4':'#ffc24a';
-    const x=b.x0*s,yy=b.y0*s,w=(b.x1-b.x0+1)*s,h=(b.y1-b.y0+1)*s,pad=(t.verdict?4:8+6*Math.sin(now/160))*k;
-    bracket(x-pad,yy-pad,w+2*pad,h+2*pad,col,k,t.verdict?0:now);
-    if(!t.verdict){og.strokeStyle=col;og.globalAlpha=0.5;og.beginPath();og.moveTo(x-pad,yy+h/2);og.lineTo(x+w+pad,yy+h/2);og.moveTo(x+w/2,yy-pad);og.lineTo(x+w/2,yy+h+pad);og.stroke();og.globalAlpha=1}
-    const ok=v=>v?'✓':'✗',n=t.n,lines=[];
-    if(!t.verdict){
-      lines.push('persistance '+Math.min(n,MINF)+'/'+MINF+(n>=MINF?' ✓':''));
-      lines.push('bougé '+ok(t.fs/n<=0.3)+'   lumière '+ok(t.fl/n<=0.3));
-      lines.push(det?('vivant : '+(t.fv?(FR[t.cat]||t.cat):'non vu')):'vivant : IA indisponible');
-      lines.push('trajet '+ok(t.jumps<=2)+'   verdict dans '+Math.max(0,DECIDE_N-n));
-    }else lines.push(ver==='unexplained'?'ANOMALIE #'+t.id+' · '+((now-t.start)/1000).toFixed(1)+' s':ver==='life'?(FR[t.cat]||t.cat):'rejet : '+lbl(ver));
-    const fs=Math.round(17*k),lx=Math.min(W-230*k,x+w+pad+8*k),ly=Math.max(fs,yy-pad);
-    og.font='600 '+fs+'px system-ui';
-    og.fillStyle='#000a';og.fillRect(lx-4*k,ly-fs,236*k,lines.length*(fs+4*k)+6*k);
-    og.fillStyle=col;lines.forEach((l,j)=>og.fillText(l,lx,ly+j*(fs+4*k)));
-  }
-}
-function bracket(x,y,w,h,col,k,spin){
-  const c=Math.min(w,h)*0.28;og.strokeStyle=col;og.lineWidth=2.5*k;og.beginPath();
-  og.moveTo(x,y+c);og.lineTo(x,y);og.lineTo(x+c,y);og.moveTo(x+w-c,y);og.lineTo(x+w,y);og.lineTo(x+w,y+c);
-  og.moveTo(x+w,y+h-c);og.lineTo(x+w,y+h);og.lineTo(x+w-c,y+h);og.moveTo(x+c,y+h);og.lineTo(x,y+h);og.lineTo(x,y+h-c);og.stroke();
-  if(spin){const cx=x+w/2,cy=y+h/2,r=Math.min(w,h)*0.18,a=spin/300;og.beginPath();og.arc(cx,cy,r,a,a+Math.PI*1.2);og.stroke()}
-}
-function draw(now){
-  const W=ov.width,H=ov.height,s=W/AW;og.clearRect(0,0,W,H);
-  if(view==='scan'){
-    scanPrep();drawScan(W,H);
-  }else if(state==='watch'){
-    const d=fimg.data,CC=[[93,255,143],[93,255,143],[255,79,216],[56,214,255],[139,155,196]];for(let i=0;i<N;i++){const c=CC[C[i]]||CC[0];d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=fg2[i]?(C[i]===2?150:110):(G[i]>0.15?Math.round(G[i]*60):0);if(!fg2[i]&&G[i]>0.15){d[i*4]=255;d[i*4+1]=79;d[i*4+2]=216}}
-    fcg.putImageData(fimg,0,0);og.imageSmoothingEnabled=true;og.drawImage(fc,0,0,W,H);
-  }
-  og.lineWidth=2;og.font=Math.round(13*DPR)+'px system-ui';
-  for(const z of zones){og.fillStyle='#8b9bc455';og.fillRect(z.x*W,z.y*H,z.w*W,z.h*H);og.strokeStyle='#8b9bc4';og.strokeRect(z.x*W,z.y*H,z.w*W,z.h*H);og.fillStyle='#dfe9ff';og.fillText('exclu',z.x*W+4,z.y*H+16)}
-  if(drag){og.strokeStyle='#ffc24a';og.strokeRect(drag.x*W,drag.y*H,drag.w*W,drag.h*H)}
-  for(const d of life){if(now-d.t>400)continue;og.strokeStyle='#38d6ff';og.strokeRect(d.x*s,d.y*s,d.w*s,d.h*s);og.fillStyle='#38d6ff';og.fillText((FR[d.cat]||d.cat)+' '+Math.round(d.s*100)+'%',d.x*s+4,d.y*s+16)}
-  drawSearch(now,W,H,s);
-  if(state==='watch'){const al=[];if(now<shakeUntil)al.push('bougé détecté');if(now<lightUntil)al.push('lumière instable');say(al.length?'Surveillance · '+al.join(' · '):'Surveillance active')}
-}
-
-function panel(){
-  $('f1').textContent=state==='watch'?'faite · bruit de fond moyen '+noiseSig.toFixed(1)+' niveaux':state==='calib'?'en cours':'à faire';
-  $('f2').textContent='gyroscope : '+gyro+(gyro==='autorisé'?' ('+rot.toFixed(0)+' °/s)':'')+' · contrôle image : actif';
-  $('f3').textContent='exposition : '+cam.expo+' · balance des blancs : '+cam.wb+' · mise au point : '+cam.focus;
-  $('f4').textContent='modèle : '+detState+(det?' ('+detMs.toFixed(0)+' ms/image)':'');
-  $('f5').textContent='au moins '+MINF+' images d’affilée, taille minimale, trajet cohérent';
-  $('f6').textContent=zones.length?zones.length+' zone(s)':'aucune';
-  $('f7').textContent='analyse : '+fps.toFixed(0)+' im/s · '+AW+'×'+AH;
-  $('c2').textContent=rej.shake;$('c3').textContent=rej.light;$('c4').textContent=rej.life;$('c5').textContent=rej.noise;
-  const ne=events.filter(e=>!e.requal).length,nr=rej.shake+rej.light+rej.life+rej.noise;
-  $('hCnt').textContent='Non expliqués '+ne+' · rejets '+nr+' · '+fps.toFixed(0)+' im/s';
-  $('hFilm').textContent=film&&film.state==='recording'?'Arrêter':'Filmer';
-  $('hF').textContent='Gyro : '+gyro+' · expo : '+cam.expo+' · IA : '+detState+' · sensibilité '+$('sens').value;
-}
-
-function loop(now){
-  requestAnimationFrame(loop);
-  if(state==='idle'||v.readyState<2||now-last<STEP_MS)return;last=now;
-  if(v.videoWidth!==VW||v.videoHeight!==VH){setup();state='calib';t0=now;calibN=0;calibM=[];sum.fill(0);sq.fill(0)}
-  const m=grab();
-  if(state==='calib')calibStep(m,now);else{runDetector(now);watchStep(now)}
-  draw(now);frames++;if(now-fpsT>1000){fps=frames*1000/(now-fpsT);frames=0;fpsT=now;panel()}
-}
-
-function recalib(){state='calib';t0=performance.now();calibN=0;calibM=[];calibTries=0;calibP=0;if(sum){sum.fill(0);sq.fill(0)}tracks=[]}
-
-async function start(){
-  if(stream)return;
-  say('Demande d’accès à la caméra…');
+// ---- mouvement ----
+async function ensureMotion(){
+  if(S.motionOn)return true;
   try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
-      DeviceMotionEvent.requestPermission().then(r=>{gyro=r==='granted'?'autorisé':'refusé'}).catch(()=>{gyro='refusé'})}
-    else if(window.DeviceMotionEvent)gyro='autorisé';else gyro='indisponible'}catch(e){gyro='indisponible'}
-  addEventListener('devicemotion',e=>{const r=e.rotationRate;if(!r)return;rot=Math.hypot(r.alpha||0,r.beta||0,r.gamma||0);lastMotion=performance.now()});
-  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Caméra indisponible : ouvre la page en HTTPS dans Safari.');return}
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false})}
-  catch(e){stream=null;say(e&&e.name==='NotAllowedError'?'Caméra refusée : autorise-la dans les réglages du site (aA), puis recharge.':'Caméra indisponible ('+(e&&e.name||'erreur')+').');return}
-  v.srcObject=stream;await v.play().catch(()=>{});
-  await new Promise(r=>{if(v.videoWidth)r();else v.onloadedmetadata=()=>r()});
-  setup();recalib();
-  try{await navigator.wakeLock?.request('screen')}catch(e){}
-  ['calib','zones','clr','exp','film','fsb'].forEach(i=>$(i).disabled=false);$('start').disabled=true;$('go').hidden=true;
-  loadDetector();
+    const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){S.motionState='refusé';return false}}
+    else if(!window.DeviceMotionEvent){S.motionState='indisponible';return false}
+  }catch(e){S.motionState='refusé';return false}
+  addEventListener('devicemotion',e=>{const a=e.acceleration,ag=e.accelerationIncludingGravity,r=e.rotationRate;
+    if(a){S.accel={x:a.x||0,y:a.y||0,z:a.z||0};const m=Math.hypot(a.x||0,a.y||0,a.z||0);if(m>S.vibPeak)S.vibPeak=m}
+    if(ag)S.grav={x:ag.x||0,y:ag.y||0,z:ag.z||0};
+    if(r)S.rot=Math.hypot(r.alpha||0,r.beta||0,r.gamma||0)});
+  S.motionOn=true;S.motionState='ok';return true;
 }
-$('start').addEventListener('click',start);
-$('go').addEventListener('click',start);
-$('calib').addEventListener('click',recalib);
-$('zones').addEventListener('click',()=>{zoneMode=!zoneMode;$('zones').classList.toggle('on',zoneMode);say(zoneMode?'Trace un rectangle au doigt sur la zone à ignorer':'Surveillance active')});
-$('clr').addEventListener('click',()=>{zones=[];rasterZones()});
-$('view').addEventListener('click',()=>{view=view==='cam'?'scan':'cam';$('view').textContent='Vue : '+(view==='cam'?'caméra':'scan')});
-$('film').addEventListener('click',()=>{
-  if(film&&film.state==='recording'){film.stop();return}
-  if(!window.MediaRecorder||!ov.captureStream){say('Enregistrement non pris en charge ici : utilise l’enregistrement d’écran de l’iPhone.');return}
-  const ty=['video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!ty){say('Aucun format vidéo disponible.');return}
-  filmExt=ty.startsWith('video/mp4')?'mp4':'webm';filmChunks=[];
-  try{film=new MediaRecorder(ov.captureStream(30),{mimeType:ty})}catch(e){say('Enregistrement impossible.');return}
-  film.ondataavailable=e=>{if(e.data.size)filmChunks.push(e.data)};
-  film.onstop=()=>{filmBlob=new Blob(filmChunks,{type:ty});$('film').classList.remove('on');$('film').textContent='Filmer le scan';$('filmSave').hidden=false};
-  film.start(250);$('film').classList.add('on');$('film').textContent='Arrêter le film';
-});
-$('filmSave').addEventListener('click',()=>{if(!filmBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(filmBlob);a.download='ghost-scan-'+stamp()+'.'+filmExt;document.body.append(a);a.click();a.remove()});
-$('sens').addEventListener('input',e=>{$('sensV').textContent=e.target.value});
-const pt=e=>{const r=ov.getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}};
-ov.addEventListener('pointerdown',e=>{if(!zoneMode)return;const p=pt(e);drag={sx:p.x,sy:p.y,x:p.x,y:p.y,w:0,h:0};ov.setPointerCapture(e.pointerId)});
-ov.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);drag.x=Math.min(p.x,drag.sx);drag.y=Math.min(p.y,drag.sy);drag.w=Math.abs(p.x-drag.sx);drag.h=Math.abs(p.y-drag.sy)});
-ov.addEventListener('pointerup',()=>{if(!drag)return;if(drag.w>0.02&&drag.h>0.02){zones.push({x:drag.x,y:drag.y,w:drag.w,h:drag.h});rasterZones()}drag=null});
-$('exp').addEventListener('click',()=>{
-  const j={app:'ghost-scan-filtre',version:VER,exporte_le:new Date().toString(),appareil:navigator.userAgent,
-    analyse:{largeur:AW,hauteur:AH,images_par_seconde:+fps.toFixed(1)},camera:cam,gyroscope:gyro,detecteur:detState,
-    calibration:{bruit_moyen:+noiseSig.toFixed(2),scintillement_base:+flickBase.toFixed(4)},sensibilite:+$('sens').value,
-    zones,rejets:rej,evenements:events.map(e=>({...e,heure:e.heure.toString(),clip:e.clip?'extrait téléchargeable séparément':null}))};
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,1)],{type:'application/json'}));
-  a.download='ghost-journal-'+stamp()+'.json';document.body.append(a);a.click();a.remove();
-});
-function setFs(on){
-  document.body.classList.toggle('fs',on);
-  const w=$('wrap');
-  try{if(on&&w.requestFullscreen&&document.fullscreenEnabled)w.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
-  requestAnimationFrame(()=>{resize();panel()});
+async function ensureCompass(){
+  if(S.compassOn)return true;
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){S.compassState='refusé';return false}}
+    else if(!window.DeviceOrientationEvent){S.compassState='indisponible';return false}
+  }catch(e){S.compassState='refusé';return false}
+  addEventListener('deviceorientation',e=>{if(typeof e.webkitCompassHeading==='number')S.heading=e.webkitCompassHeading;else if(e.alpha!=null)S.heading=(360-e.alpha)%360});
+  S.compassOn=true;S.compassState='ok';return true;
 }
-$('fsb').addEventListener('click',()=>setFs(true));
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fs'))setFs(false)});
-$('hudBot').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
-  if(a==='exit')setFs(false);
-  else if(a==='s-'||a==='s+'){const r=$('sens');r.value=Math.max(1,Math.min(10,+r.value+(a==='s+'?1:-1)));r.dispatchEvent(new Event('input'));panel()}
-  else{$(a).click();if(a==='film')$('hFilm').textContent=film&&film.state==='recording'?'Arrêter':'Filmer';if(a==='zones')e.target.classList.toggle('on',zoneMode)}
-});
-resize();requestAnimationFrame(loop);
+
+// ---- LUT vision ----
+const LUT_N=new Uint8Array(768),LUT_T=new Uint8Array(768);
+{const st=[[0,0,0,0],[0.2,40,0,90],[0.4,150,0,140],[0.57,230,40,40],[0.73,255,140,0],[0.88,255,220,40],[1,255,255,255]];
+ for(let i=0;i<256;i++){const x=i/255;let a=st[0],b=st[st.length-1];for(let j=0;j<st.length-1;j++)if(x>=st[j][0]&&x<=st[j+1][0]){a=st[j];b=st[j+1];break}
+  const f=(x-a[0])/Math.max(1e-6,b[0]-a[0]);for(let c=0;c<3;c++)LUT_T[i*3+c]=Math.round(a[c+1]+(b[c+1]-a[c+1])*f);
+  const gm=Math.pow(x,0.7);LUT_N[i*3]=Math.round(gm*80);LUT_N[i*3+1]=Math.round(gm*255);LUT_N[i*3+2]=Math.round(gm*70)}}
+
+const NOTES=['Do','Do#','Ré','Ré#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+function noteFromFreq(f){if(f<=0)return'—';const n=Math.round(12*Math.log2(f/440)+69);return NOTES[(n%12+12)%12]+(Math.floor(n/12)-1)}
+
+// ---- utilitaires caméra ----
+let prevGray=null;
+function motionFraction(d){
+  let n=0;const cur=new Float32Array(AW*AH);
+  for(let i=0;i<AW*AH;i++)cur[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+  if(prevGray&&prevGray.length===cur.length){for(let i=0;i<cur.length;i++)if(Math.abs(cur[i]-prevGray[i])>22)n++}
+  prevGray=cur;return n/(AW*AH);
+}
+function meanBright(d){let s=0;for(let i=0;i<AW*AH;i++)s+=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];return s/(AW*AH)}
+
+// ================= MODULES =================
+const M={};
+// -- Présence : caméra + son + vibration --
+let pBaseS=0,pBaseV=0;
+M.presence={name:'Présence',needs:['cam','mic','motion'],
+  start(){pBaseS=0;pBaseV=0;prevGray=null;note('Fusion caméra + son + vibration. Confirmée quand ≥2 capteurs s\'accordent.')},
+  frame(W,H){const d=grabPixels();drawCam(W,H,d);
+    const mv=Math.min(1,motionFraction(d)/0.03);
+    let snd=0;if(S.analyser){S.analyser.getByteTimeDomainData(S.time);let q=0;for(let i=0;i<S.time.length;i++){const x=(S.time[i]-128)/128;q+=x*x}const rms=Math.sqrt(q/S.time.length);pBaseS+=(rms-pBaseS)*(rms>pBaseS?0.01:0.05);snd=Math.min(1,Math.max(0,(rms-pBaseS-0.012)/0.12))}
+    let vib=0;if(S.motionOn){pBaseV+=(S.vibPeak-pBaseV)*(S.vibPeak>pBaseV?0.02:0.08);vib=Math.min(1,Math.max(0,(S.vibPeak-pBaseV-0.15)/1.8));S.vibPeak*=0.8}
+    const tm=mv>0.05,ts=snd>0.18,tv=vib>0.25,n=(tm?1:0)+(ts?1:0)+(tv?1:0);
+    const srcs=[];if(tm)srcs.push('mouvement');if(ts)srcs.push('son');if(tv)srcs.push('vibration');
+    bars(W,H,[['Mouvement',mv,'#38d6ff'],['Son',snd,'#ffc24a'],['Vibration',vib,'#5dff8f']]);
+    if(n>=2){big('PRÉSENCE CONFIRMÉE');g.fillStyle='#5dff8f'}else if(n===1){big('Présence possible')}else big('Aucune présence');
+    det('Sources : '+(srcs.join(' + ')||'—')+'\nMicro : '+S.sndState+' · Mouvement : '+S.motionState);
+  }};
+// -- Sismographe --
+const seis=new Float32Array(240);let seisI=0,seisEv=0,seisLast=0;
+M.seismo={name:'Sismographe',needs:['motion'],
+  start(){seis.fill(0);seisEv=0;note('Pose l\'iPhone sur la surface à surveiller. Mesure l\'accélération propre (pas, portes, véhicules).')},
+  frame(W,H){const m=Math.hypot(S.accel.x,S.accel.y,S.accel.z);seis[seisI]=m;seisI=(seisI+1)%seis.length;
+    const now=performance.now();if(m>1.2&&now-seisLast>400){seisEv++;seisLast=now}
+    g.fillStyle='#02040e';g.fillRect(0,0,W,H);g.strokeStyle='#5dff8f';g.lineWidth=2*DPR;g.beginPath();
+    for(let i=0;i<seis.length;i++){const idx=(seisI+i)%seis.length,x=i/seis.length*W,y=H/2-Math.min(H/2-10,seis[idx]*H*0.12);i?g.lineTo(x,y):g.moveTo(x,y)}
+    g.stroke();g.strokeStyle='#16224d';g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();
+    big(m.toFixed(2)+' m/s²');det('Secousses détectées : '+seisEv+'\nCapteur mouvement : '+S.motionState+(S.motionState!=='ok'?' — touche « Autoriser le mouvement »':''));
+    reqBtn('motion');
+  }};
+// -- Spectrogramme --
+let spec=null;
+M.spectro={name:'Spectrogramme',needs:['mic'],
+  start(){spec=null;note('Visualise les fréquences du son en direct. Repère sifflements, alarmes, bourdonnements.')},
+  frame(W,H){if(!S.analyser){big('Micro requis');det('Micro : '+S.sndState);reqBtn('mic');return}
+    S.analyser.getByteFrequencyData(S.freq);const n=Math.min(S.freq.length,256);
+    g.drawImage(cv,-1*DPR,0);// scroll gauche
+    for(let i=0;i<n;i++){const val=S.freq[i],y=H-(i/n*H),l=val;g.fillStyle='rgb('+LUT_T[l*3]+','+LUT_T[l*3+1]+','+LUT_T[l*3+2]+')';g.fillRect(W-2*DPR,y-H/n,2*DPR,H/n+1)}
+    let mx=0,mi=0;for(let i=1;i<n;i++)if(S.freq[i]>mx){mx=S.freq[i];mi=i}
+    const hz=mi*S.audioCtx.sampleRate/S.analyser.fftSize;
+    big(mx>40?Math.round(hz)+' Hz':'silence');det('Fréquence dominante · note ≈ '+(mx>40?noteFromFreq(hz):'—'));
+  }};
+// -- Sonomètre & note --
+M.sono={name:'Sonomètre & note',needs:['mic'],
+  start(){note('Niveau sonore relatif (non calibré) et note la plus proche.')},
+  frame(W,H){if(!S.analyser){big('Micro requis');det('Micro : '+S.sndState);reqBtn('mic');return}
+    S.analyser.getByteTimeDomainData(S.time);let q=0;for(let i=0;i<S.time.length;i++){const x=(S.time[i]-128)/128;q+=x*x}
+    const rms=Math.sqrt(q/S.time.length),db=20*Math.log10(rms+1e-6),lvl=Math.min(1,Math.max(0,(db+60)/60));
+    S.analyser.getByteFrequencyData(S.freq);let mx=0,mi=0;for(let i=1;i<S.freq.length;i++)if(S.freq[i]>mx){mx=S.freq[i];mi=i}
+    const hz=mi*S.audioCtx.sampleRate/S.analyser.fftSize;
+    g.fillStyle='#02040e';g.fillRect(0,0,W,H);
+    const bw=W*0.6,bx=(W-bw)/2;g.fillStyle='#0f1840';g.fillRect(bx,H*0.6,bw,20*DPR);g.fillStyle='#5dff8f';g.fillRect(bx,H*0.6,bw*lvl,20*DPR);
+    g.fillStyle='#e2ebff';g.font='700 '+Math.round(60*DPR)+'px system-ui';g.textAlign='center';g.fillText(mx>60?noteFromFreq(hz):'—',W/2,H*0.42);g.textAlign='left';
+    big(Math.round(db)+' dB (relatif)');det('Note ≈ '+(mx>60?noteFromFreq(hz)+' ('+Math.round(hz)+' Hz)':'—'));
+  }};
+// -- Luxmètre & flicker --
+const brBuf=new Float32Array(90);let brI=0;
+M.lux={name:'Luxmètre & flicker',needs:['cam'],
+  start(){brBuf.fill(0);note('Éclairement relatif (non calibré) et variation (flicker) lente. Le secteur 50/60 Hz est au-delà de ce qu\'une caméra voit.')},
+  frame(W,H){const d=grabPixels();drawCam(W,H,d);const b=meanBright(d);brBuf[brI]=b;brI=(brI+1)%brBuf.length;
+    let mn=255,mx=0;for(const x of brBuf){if(x<mn)mn=x;if(x>mx)mx=x}const fl=mx-mn;
+    big(Math.round(b/255*100)+' % lumière');det('Variation récente : '+fl.toFixed(1)+' niveaux'+(fl>14?' — scintillement notable':''));
+    bars(W,H,[['Lumière',b/255,'#ffc24a'],['Flicker',Math.min(1,fl/40),'#ff4fd8']]);
+  }};
+// -- Colorimètre --
+M.color={name:'Colorimètre',needs:['cam'],
+  start(){note('Pointe le centre vers un objet. Donne la couleur dominante, le code hex et la température estimée.')},
+  frame(W,H){const d=grabPixels();drawCam(W,H,d);
+    let r=0,gr=0,bl=0,c=0;const x0=(AW*0.42)|0,x1=(AW*0.58)|0,y0=(AH*0.42)|0,y1=(AH*0.58)|0;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*AW+x)*4;r+=d[i];gr+=d[i+1];bl+=d[i+2];c++}
+    r=Math.round(r/c);gr=Math.round(gr/c);bl=Math.round(bl/c);
+    const hex='#'+[r,gr,bl].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const warm=r>bl?'chaude':'froide';
+    g.strokeStyle='#fff';g.lineWidth=2*DPR;g.strokeRect(W*0.42,H*0.42,W*0.16,H*0.16);
+    g.fillStyle=hex;g.fillRect(W-70*DPR,20*DPR,50*DPR,50*DPR);g.strokeRect(W-70*DPR,20*DPR,50*DPR,50*DPR);
+    big(hex.toUpperCase());det('RVB '+r+', '+gr+', '+bl+' · tonalité '+warm);
+  }};
+// -- Niveau & inclinaison --
+M.level={name:'Niveau & inclinaison',needs:['motion'],
+  start(){note('Pose ou incline l\'iPhone. Bulle au centre = à plat.')},
+  frame(W,H){const gx=S.grav.x,gy=S.grav.y,gz=S.grav.z;
+    const roll=Math.atan2(gx,Math.hypot(gy,gz))*180/Math.PI,pitch=Math.atan2(gy,Math.hypot(gx,gz))*180/Math.PI;
+    g.fillStyle='#02040e';g.fillRect(0,0,W,H);const cx=W/2,cy=H/2,R=Math.min(W,H)*0.38;
+    g.strokeStyle='#16224d';g.lineWidth=2*DPR;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.arc(cx,cy,10*DPR,0,7);g.stroke();
+    const bx=cx+Math.max(-R,Math.min(R,gx/9.8*R)),by=cy+Math.max(-R,Math.min(R,gy/9.8*R));
+    const flat=Math.abs(roll)<1.5&&Math.abs(pitch)<1.5;g.fillStyle=flat?'#5dff8f':'#ffc24a';g.beginPath();g.arc(bx,by,16*DPR,0,7);g.fill();
+    big(flat?'À PLAT':Math.round(Math.abs(roll))+'° / '+Math.round(Math.abs(pitch))+'°');
+    det('Roulis '+roll.toFixed(1)+'° · tangage '+pitch.toFixed(1)+'°\nCapteur : '+S.motionState);reqBtn('motion');
+  }};
+// -- Boussole --
+M.compass={name:'Boussole',needs:['compass'],
+  start(){note('Tiens l\'iPhone à plat. Le nord est indiqué.')},
+  frame(W,H){g.fillStyle='#02040e';g.fillRect(0,0,W,H);const cx=W/2,cy=H/2,R=Math.min(W,H)*0.38,h=S.heading;
+    if(h==null){big('Boussole');det('Capteur : '+S.compassState);reqBtn('compass');return}
+    g.save();g.translate(cx,cy);g.rotate(-h*Math.PI/180);
+    g.strokeStyle='#16224d';g.lineWidth=2*DPR;g.beginPath();g.arc(0,0,R,0,7);g.stroke();
+    const dirs=[['N','#ff4f6d'],['E','#e2ebff'],['S','#e2ebff'],['O','#e2ebff']];
+    g.textAlign='center';g.font='700 '+Math.round(22*DPR)+'px system-ui';
+    dirs.forEach((dd,j)=>{const a=j*Math.PI/2;g.fillStyle=dd[1];g.fillText(dd[0],Math.sin(a)*R*0.82,-Math.cos(a)*R*0.82+8*DPR)});
+    g.strokeStyle='#ff4f6d';g.lineWidth=4*DPR;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*0.7);g.stroke();g.restore();g.textAlign='left';
+    const card=['N','NE','E','SE','S','SO','O','NO'][Math.round(h/45)%8];big(Math.round(h)+'° '+card);det('Cap magnétique');
+  }};
+// -- Fréquence cardiaque (PPG) --
+const ppg=[];let ppgBpm=0;
+M.heart={name:'Fréquence cardiaque',needs:['cam'],
+  start(){ppg.length=0;ppgBpm=0;note('INDICATIF, pas médical. Pose doucement le bout du doigt sur l\'objectif arrière, en pleine lumière, et ne bouge plus ~15 s.')},
+  frame(W,H){const d=grabPixels();let r=0;for(let i=0;i<AW*AH;i++)r+=d[i*4];r/=(AW*AH);
+    const now=performance.now();ppg.push([now,r]);while(ppg.length&&now-ppg[0][0]>10000)ppg.shift();
+    drawCam(W,H,d);
+    // tracé
+    g.strokeStyle='#ff4f6d';g.lineWidth=2*DPR;g.beginPath();
+    let mn=1e9,mx=-1e9;for(const p of ppg){if(p[1]<mn)mn=p[1];if(p[1]>mx)mx=p[1]}
+    ppg.forEach((p,i)=>{const x=i/Math.max(1,ppg.length-1)*W,y=H-((p[1]-mn)/Math.max(1,mx-mn))*H*0.4-10;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+    // battements : pics simples
+    if(ppg.length>40){let peaks=0;const th=mn+(mx-mn)*0.6;for(let i=2;i<ppg.length-2;i++)if(ppg[i][1]>th&&ppg[i][1]>=ppg[i-1][1]&&ppg[i][1]>ppg[i+1][1])peaks++;
+      const span=(ppg[ppg.length-1][0]-ppg[0][0])/1000;if(span>4)ppgBpm=Math.round(peaks/span*60)}
+    const covered=r>60&&(mx-mn)>1.5;
+    big(covered&&ppgBpm?ppgBpm+' bpm':'…');det(covered?'Mesure en cours (indicatif)':'Pose le doigt sur l\'objectif arrière, en pleine lumière.');
+  }};
+// -- Carte de chaleur d'activité --
+let heat=null;
+M.heat={name:'Carte de chaleur',needs:['cam'],
+  start(){heat=new Float32Array(AW*AH);prevGray=null;note('Cumule le mouvement : révèle où ça bouge le plus dans la pièce. iPhone immobile.')},
+  frame(W,H){const d=grabPixels();if(!heat||heat.length!==AW*AH)heat=new Float32Array(AW*AH);
+    const cur=new Float32Array(AW*AH);for(let i=0;i<AW*AH;i++)cur[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+    if(prevGray&&prevGray.length===cur.length)for(let i=0;i<cur.length;i++){if(Math.abs(cur[i]-prevGray[i])>20)heat[i]=Math.min(1,heat[i]+0.08);heat[i]*=0.995}
+    prevGray=cur;
+    const im=acg.createImageData(AW,AH),o=im.data;acg.drawImage(v,0,0,AW,AH);const base=acg.getImageData(0,0,AW,AH).data;
+    for(let i=0;i<AW*AH;i++){const hv=heat[i];if(hv>0.05){const l=Math.round(hv*255);o[i*4]=LUT_T[l*3];o[i*4+1]=LUT_T[l*3+1];o[i*4+2]=LUT_T[l*3+2];o[i*4+3]=Math.round(hv*200)}else{o[i*4]=base[i*4];o[i*4+1]=base[i*4+1];o[i*4+2]=base[i*4+2];o[i*4+3]=120}}
+    acg.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.clearRect(0,0,W,H);g.drawImage(ac,0,0,W,H);
+    let peak=0;for(const x of heat)if(x>peak)peak=x;big('Activité '+Math.round(peak*100)+'%');det('Les zones chaudes = passages fréquents.');
+  }};
+// -- Vision nocturne / thermique --
+function visionMod(mode,label,watermark){return{name:label,needs:['cam'],start(){note(watermark)},frame(W,H){const d=grabPixels();
+  const im=acg.createImageData(AW,AH),o=im.data,L=mode==='night'?LUT_N:LUT_T;let sum=0;for(let i=0;i<AW*AH;i+=16)sum+=0.299*d[i*4]+0.587*d[i*4+1];
+  const gain=mode==='night'?Math.min(6,Math.max(1,110/Math.max(sum/(AW*AH/16),4))):1;
+  for(let i=0;i<AW*AH;i++){let l=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];l=mode==='night'?l*gain+(Math.random()-0.5)*24:l*0.7;l=l<0?0:l>255?255:l|0;o[i*4]=L[l*3];o[i*4+1]=L[l*3+1];o[i*4+2]=L[l*3+2];o[i*4+3]=255}
+  acg.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(ac,0,0,W,H);
+  big(label);det(mode==='night'?'Amplification numérique ×'+gain.toFixed(1):'Fausses couleurs — ne mesure pas la température.');
+}}}
+M.night=visionMod('night','Vision nocturne','Amplifie numériquement la lumière captée. Rien à amplifier dans le noir complet.');
+M.thermal=visionMod('thermal','Thermique simulé','Fausses couleurs de la luminosité. PAS une mesure de température.');
+// -- Reconnaissance IA --
+let det2=null,detState='non chargé',life2=[];
+M.ai={name:'Reconnaissance IA',needs:['cam'],
+  async start(){note('Reconnaît objets, animaux et personnes (catégories, pas d\'identité). Chargement du modèle…');
+    if(det2)return;detState='chargement…';
+    try{const mp='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';const {FilesetResolver,ObjectDetector}=await import(mp+'/vision_bundle.mjs');
+      const fs=await FilesetResolver.forVisionTasks(mp+'/wasm');
+      const opt={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite',delegate:'GPU'},runningMode:'VIDEO',scoreThreshold:0.4,maxResults:8};
+      try{det2=await ObjectDetector.createFromOptions(fs,opt)}catch(e){opt.baseOptions.delegate='CPU';det2=await ObjectDetector.createFromOptions(fs,opt)}
+      detState='prêt';note('Modèle chargé.');
+    }catch(e){detState='indisponible (hors ligne ?)';note('Modèle IA indisponible ici.')}},
+  frame(W,H){const d=grabPixels();drawCam(W,H,d);
+    if(det2&&v.readyState>=2){try{const r=det2.detectForVideo(v,performance.now());life2=r.detections||[]}catch(e){}}
+    const sx=W/v.videoWidth,sy=H/v.videoHeight;g.lineWidth=2*DPR;g.font='600 '+Math.round(15*DPR)+'px system-ui';
+    for(const o of life2){const c=o.categories&&o.categories[0],b=o.boundingBox;if(!c||!b)continue;
+      g.strokeStyle='#38d6ff';g.strokeRect(b.originX*sx,b.originY*sy,b.width*sx,b.height*sy);g.fillStyle='#38d6ff';g.fillText(c.categoryName+' '+Math.round(c.score*100)+'%',b.originX*sx+4,b.originY*sy-6)}
+    big('Reconnaissance');det('Modèle : '+detState+' · '+life2.length+' objet(s)');
+  }};
+
+
+// -- Radar : balayage des détections réelles (caméra + boussole) + sonar de proximité expérimental --
+let radarBlips=[],prevR=null,sonarOn=false,sonarTimer=0,sonarArm=0,sonarPeak=0,sonarEcho=0,sonarBase=0.02;
+function pingOnce(){
+  const ctx=S.audioCtx;if(!ctx)return;sonarEcho=Math.max(0,Math.min(1,(sonarPeak-sonarBase)/0.3));sonarPeak=0;sonarArm=performance.now();
+  try{const t0=ctx.currentTime+0.03,osc=ctx.createOscillator(),gg=ctx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(4000,t0);osc.frequency.exponentialRampToValueAtTime(8000,t0+0.004);
+    gg.gain.setValueAtTime(0.0001,t0);gg.gain.exponentialRampToValueAtTime(0.5,t0+0.001);gg.gain.exponentialRampToValueAtTime(0.0001,t0+0.007);
+    osc.connect(gg);gg.connect(ctx.destination);osc.start(t0);osc.stop(t0+0.012);
+  }catch(e){}
+}
+async function toggleSonar(btn){
+  sonarOn=!sonarOn;
+  if(sonarOn){if(!await ensureMic()){sonarOn=false;return}sonarArm=performance.now();sonarTimer=setInterval(pingOnce,1200)}
+  else{clearInterval(sonarTimer);sonarTimer=0}
+  btn.classList.toggle('on',sonarOn);btn.textContent=sonarOn?'Sonar : actif':'Sonar (expérimental)';
+}
+function stopSonar(){if(sonarTimer){clearInterval(sonarTimer);sonarTimer=0}sonarOn=false}
+M.radar={name:'Radar',needs:['cam','compass'],
+  start(){radarBlips=[];prevR=null;note('Balaye les détections réelles. Relèvement = position du mouvement dans le champ de la caméra, croisé avec la boussole. Portée limitée à l\'angle de vue, pas 360°. Le sonar est expérimental et ne donne pas de distance fiable.');
+    const act=$('act');act.innerHTML='';const b=document.createElement('button');b.textContent='Sonar (expérimental)';b.onclick=()=>toggleSonar(b);act.appendChild(b);},
+  frame(W,H){const d=grabPixels();
+    const cur=new Float32Array(AW*AH);for(let i=0;i<AW*AH;i++)cur[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+    let cx=0,area=0;
+    if(prevR&&prevR.length===cur.length)for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x;if(Math.abs(cur[i]-prevR[i])>22){cx+=x;area++}}
+    prevR=cur;const now=performance.now();
+    if(area>AW*AH*0.004){cx/=area;const off=(cx/AW-0.5)*60,head=S.heading!=null?S.heading:0,bearing=(head+off+360)%360,prox=Math.min(1,area/(AW*AH*0.08));
+      radarBlips.push({b:bearing,r:1-prox*0.75,t:now})}
+    radarBlips=radarBlips.filter(q=>now-q.t<4000);
+    if(sonarOn&&S.analyser){S.analyser.getByteTimeDomainData(S.time);let q=0;for(let i=0;i<S.time.length;i++){const x=(S.time[i]-128)/128;q+=x*x}const rms=Math.sqrt(q/S.time.length);const dt=now-sonarArm;
+      if(dt>20&&dt<260){if(rms>sonarPeak)sonarPeak=rms}else sonarBase+=(rms-sonarBase)*0.05}
+    g.fillStyle='#02040e';g.fillRect(0,0,W,H);const ccx=W/2,ccy=H/2,R=Math.min(W,H)*0.42;
+    g.strokeStyle='#16406b';g.lineWidth=1.5*DPR;for(let k=1;k<=3;k++){g.beginPath();g.arc(ccx,ccy,R*k/3,0,7);g.stroke()}
+    g.beginPath();g.moveTo(ccx-R,ccy);g.lineTo(ccx+R,ccy);g.moveTo(ccx,ccy-R);g.lineTo(ccx,ccy+R);g.stroke();
+    const sweep=(now/1000*1.4)%(Math.PI*2);g.save();g.translate(ccx,ccy);g.rotate(sweep);g.strokeStyle='#5dff8f';g.lineWidth=2*DPR;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R);g.stroke();g.restore();
+    g.fillStyle='#8b9bc4';g.font='600 '+Math.round(14*DPR)+'px system-ui';g.textAlign='center';g.fillText(S.heading!=null?'N':'avant',ccx,ccy-R-6*DPR);g.textAlign='left';
+    for(const q of radarBlips){const a=q.b*Math.PI/180,x=ccx+Math.sin(a)*R*q.r,y=ccy-Math.cos(a)*R*q.r,age=1-(now-q.t)/4000;g.fillStyle='rgba(93,255,143,'+age.toFixed(2)+')';g.beginPath();g.arc(x,y,6*DPR,0,7);g.fill()}
+    if(sonarOn){const e=Math.round(sonarEcho*100);g.fillStyle='#ffc24a';g.fillText('écho '+e+'%',14*DPR,H-14*DPR)}
+    big(radarBlips.length?radarBlips.length+' détection(s)':'balayage…');
+    let dtl='Relèvement : '+(S.heading!=null?'boussole active':'relatif à la caméra (ouvre la Boussole une fois pour le cap réel)');
+    if(sonarOn)dtl+='\nSonar de proximité : écho '+Math.round(sonarEcho*100)+'% (fort = surface réfléchissante proche ; pas de distance fiable)';
+    det(dtl);
+  }};
+
+// -- Carte acoustique : en tournant, matérialise par direction les surfaces qui renvoient le son (fonctionne dans le noir) --
+const aBuckets=new Float32Array(72);let aPeak=0,aArm=0,aBase=0.02,aTimer=0,aEcho=0;
+function aPing(){const ctx=S.audioCtx;if(!ctx)return;
+  aEcho=Math.max(0,Math.min(1,(aPeak-aBase)/0.3));
+  if(S.heading!=null){const idx=((Math.round(S.heading/5))%72+72)%72;aBuckets[idx]=Math.max(aBuckets[idx]*0.9,aEcho)}
+  aPeak=0;aArm=performance.now();
+  try{const t0=ctx.currentTime+0.03,osc=ctx.createOscillator(),gg=ctx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(4000,t0);osc.frequency.exponentialRampToValueAtTime(8000,t0+0.004);
+    gg.gain.setValueAtTime(0.0001,t0);gg.gain.exponentialRampToValueAtTime(0.5,t0+0.001);gg.gain.exponentialRampToValueAtTime(0.0001,t0+0.007);
+    osc.connect(gg);gg.connect(ctx.destination);osc.start(t0);osc.stop(t0+0.012);}catch(e){}
+}
+function stopAcoustic(){if(aTimer){clearInterval(aTimer);aTimer=0}}
+M.acoustic={name:'Carte acoustique',needs:['mic','compass'],
+  start(){aBuckets.fill(0);aPeak=0;aArm=performance.now();aBase=0.02;note('Tiens l\'iPhone à plat devant toi et tourne LENTEMENT sur toi-même. Chaque direction où l\'écho est fort = surface dure (mur). Pas de lumière nécessaire, pas de distance fiable.');
+    if(aTimer)clearInterval(aTimer);aTimer=setInterval(aPing,900);},
+  frame(W,H){
+    if(S.analyser){S.analyser.getByteTimeDomainData(S.time);let q=0;for(let i=0;i<S.time.length;i++){const x=(S.time[i]-128)/128;q+=x*x}const rms=Math.sqrt(q/S.time.length);const dt=performance.now()-aArm;if(dt>20&&dt<260){if(rms>aPeak)aPeak=rms}else aBase+=(rms-aBase)*0.05}
+    g.fillStyle='#02040e';g.fillRect(0,0,W,H);const cx=W/2,cy=H/2,Rm=Math.min(W,H)*0.42,r0=Rm*0.12;
+    g.strokeStyle='#16406b';g.lineWidth=1.5*DPR;for(let k=1;k<=3;k++){g.beginPath();g.arc(cx,cy,Rm*k/3,0,7);g.stroke()}
+    g.beginPath();g.moveTo(cx-Rm,cy);g.lineTo(cx+Rm,cy);g.moveTo(cx,cy-Rm);g.lineTo(cx,cy+Rm);g.stroke();
+    // contour matérialisé : relie les pointes de chaque direction
+    const pts=[];for(let i=0;i<72;i++){const e=aBuckets[i],a=i*5*Math.PI/180,len=r0+e*(Rm-r0);pts.push([cx+Math.sin(a)*len,cy-Math.cos(a)*len,e])}
+    g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+    g.fillStyle='rgba(56,130,214,0.18)';g.fill();g.strokeStyle='rgba(93,255,143,0.5)';g.lineWidth=1.5*DPR;g.stroke();
+    // marques par direction, colorées selon l'écho
+    for(let i=0;i<72;i++){const e=aBuckets[i];if(e<0.04)continue;const a=i*5*Math.PI/180,len=r0+e*(Rm-r0),x=cx+Math.sin(a)*len,y=cy-Math.cos(a)*len,l=Math.min(255,(e*255)|0);
+      g.fillStyle='rgb('+LUT_T[l*3]+','+LUT_T[l*3+1]+','+LUT_T[l*3+2]+')';g.beginPath();g.arc(x,y,4.5*DPR,0,7);g.fill()}
+    // toi au centre + direction actuelle
+    g.fillStyle='#e2ebff';g.beginPath();g.arc(cx,cy,6*DPR,0,7);g.fill();
+    if(S.heading!=null){const a=S.heading*Math.PI/180;g.strokeStyle='#ffc24a';g.lineWidth=2*DPR;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.sin(a)*Rm,cy-Math.cos(a)*Rm);g.stroke()}
+    g.fillStyle='#8b9bc4';g.font='600 '+Math.round(13*DPR)+'px system-ui';g.textAlign='center';g.fillText('N',cx,cy-Rm-6*DPR);g.textAlign='left';
+    let cov=0,mx=0,mi=0;for(let i=0;i<72;i++){if(aBuckets[i]>0.05)cov++;if(aBuckets[i]>mx){mx=aBuckets[i];mi=i}}
+    const card=['N','NE','E','SE','S','SO','O','NO'][Math.round(mi*5/45)%8];
+    big(S.heading==null?'Boussole requise':Math.round(cov/72*100)+'% exploré');
+    det(S.heading==null?('Capteur boussole : '+S.compassState+' — ouvre une fois la Boussole et autorise, puis reviens.'):'Réflecteur le plus fort : '+card+' ('+Math.round(mx*100)+'%)\nTourne lentement pour compléter la carte.');
+  }};
+function drawCam(W,H,d){const im=acg.createImageData(AW,AH),o=im.data;for(let i=0;i<AW*AH*4;i++)o[i]=d[i];acg.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(ac,0,0,W,H)}
+function bars(W,H,arr){const bw=W*0.6,bx=(W-bw)/2;let y=H-arr.length*34*DPR-16*DPR;g.font='600 '+Math.round(14*DPR)+'px system-ui';
+  for(const[name,val,col]of arr){g.fillStyle='#000a';g.fillRect(bx,y,bw,22*DPR);g.fillStyle=col;g.fillRect(bx,y,bw*Math.min(1,val),22*DPR);g.fillStyle='#fff';g.fillText(name,bx+6,y+16*DPR);y+=34*DPR}}
+let pendingReq='';
+function reqBtn(kind){pendingReq=kind}
+
+// ---- routeur ----
+async function open(id){
+  const m=M[id];if(!m)return;stopSonar();stopAcoustic();active=null;life2=[];pendingReq='';$('mName').textContent=m.name;$('app').classList.add('on');$('act').innerHTML='';big('…');det('');note('');
+  const needCam=m.needs.includes('cam'),needMic=m.needs.includes('mic'),needMo=m.needs.includes('motion'),needCo=m.needs.includes('compass');
+  v.style.display=needCam?'block':'none';
+  if(needCam)await ensureCam();
+  if(needMic)await ensureMic();
+  if(needMo)await ensureMotion();
+  if(needCo)await ensureCompass();
+  fit();if(m.start)await m.start();active=m;
+  if(!raf)loop();
+}
+function close(){active=null;stopSonar();stopAcoustic();$('app').classList.remove('on');try{navigator.wakeLock?.request('screen')}catch(e){}}
+let lastF=0;
+function loop(ts){raf=requestAnimationFrame(loop);if(!active)return;if(ts-lastF<33)return;lastF=ts;
+  const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  try{active.frame(W,H)}catch(e){det('Erreur module : '+(e&&e.message||e))}
+  // bouton d'autorisation si capteur manquant
+  const act=$('act');
+  if(pendingReq&&!act.dataset.k){act.innerHTML='';const b=document.createElement('button');
+    b.textContent=pendingReq==='motion'?'Autoriser le mouvement':pendingReq==='compass'?'Autoriser la boussole':pendingReq==='mic'?'Autoriser le micro':'Autoriser';
+    b.onclick=async()=>{if(pendingReq==='motion')await ensureMotion();else if(pendingReq==='compass')await ensureCompass();else if(pendingReq==='mic')await ensureMic();act.dataset.k='';act.innerHTML=''};
+    act.appendChild(b);act.dataset.k=pendingReq}
+  if(!pendingReq){act.dataset.k='';if(act.children.length&&act.firstChild.textContent.startsWith('Autoriser'))act.innerHTML=''}
+}
+
+// ---- menu ----
+const order=[['presence','Fusion caméra + son + vibration','4 capteurs'],['ai','Objets, animaux, personnes (IA)','caméra'],
+ ['radar','Balayage + sonar de proximité','caméra + boussole'],
+ ['acoustic','Murs par l\'écho, en tournant','son + boussole'],
+ ['seismo','Pas, portes, véhicules','mouvement'],['spectro','Fréquences du son en direct','micro'],
+ ['sono','Niveau + note la plus proche','micro'],['lux','Éclairement + scintillement','caméra'],
+ ['color','Couleur, hex, température','caméra'],['level','Bulle + angles','mouvement'],
+ ['compass','Cap magnétique','orientation'],['heart','PPG par la caméra','indicatif'],
+ ['heat','Où ça bouge le plus','caméra'],['night','Amplification de lumière','caméra'],
+ ['thermal','Fausses couleurs','caméra']];
+const menu=$('menu');
+for(const[id,desc,tag]of order){const b=document.createElement('button');b.className='tile';
+  b.innerHTML='<b></b><span></span><em></em>';b.children[0].textContent=M[id].name;b.children[1].textContent=desc;b.children[2].textContent=tag;
+  b.onclick=()=>open(id);menu.appendChild(b)}
+$('back').onclick=close;
+fit();
 }
 </script>
 </body>
