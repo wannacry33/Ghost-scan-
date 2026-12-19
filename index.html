@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ghost scan filtré</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>
+addEventListener('error',function(e){var b=document.getElementById('banner');if(b)b.textContent='Erreur script : '+(e.message||'inconnue')+' (ligne '+(e.lineno||'?')+')'});
+addEventListener('unhandledrejection',function(e){var b=document.getElementById('banner');if(b)b.textContent='Erreur : '+((e.reason&&(e.reason.message||e.reason.name))||e.reason)});
+setTimeout(function(){if(!window.__gsReady){var b=document.getElementById('banner');if(b)b.textContent='Le script ne s’est pas lancé : mets Safari à jour ou recharge la page.'}},3000);
+</script>
 <style>
 :root{color-scheme:dark;--bg:#03050f;--ink:#dfe9ff;--mut:#8b9bc4;--line:#1a2552;--grn:#5dff8f;--mag:#ff4fd8;--cy:#38d6ff;--amb:#ffc24a}
 *{box-sizing:border-box;min-width:0}
@@ -16,7 +23,7 @@ h1 b{color:var(--grn)}
 #v,#ov{position:absolute;inset:0;width:100%;height:100%}
 #v{object-fit:fill}
 #ov{touch-action:none}
-#banner{position:absolute;left:0;right:0;top:0;padding:8px 12px;background:#000b;font-weight:700;font-size:15px}
+#banner{pointer-events:none;position:absolute;left:0;right:0;top:0;padding:8px 12px;background:#000b;font-weight:700;font-size:15px}
 #ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;max-width:560px;margin:auto}
 button{font:inherit;font-size:15px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2a3a80;background:#0b1236;color:var(--ink)}
 button:disabled{opacity:.4}
@@ -39,14 +46,16 @@ footer{max-width:560px;margin:16px auto 40px;padding:0 16px;color:var(--mut);fon
 </head>
 <body>
 <h1>Ghost scan <b>filtré</b></h1>
-<p class="sub">Détecteur d'anomalies visuelles. Il écarte les causes connues de faux positifs et ne garde que ce qu'il n'explique pas.</p>
+<p class="sub">Détecteur d'anomalies visuelles. Il écarte les causes connues de faux positifs et ne garde que ce qu'il n'explique pas. <b style="color:var(--amb)">Version 1.2</b></p>
 <div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="banner">Pose l'iPhone sur un support, puis touche Démarrer.</div><button id="go">Démarrer la caméra</button></div>
 <div id="ctl">
 <button id="start">Démarrer</button>
 <button id="calib" disabled>Recalibrer</button>
 <button id="zones" disabled>Zones exclues</button>
 <button id="clr" disabled>Effacer zones</button>
-<button id="view">Vue : caméra</button>
+<button id="view">Vue : scan</button>
+<button id="film" disabled>Filmer le scan</button>
+<button id="filmSave" hidden>Enregistrer la vidéo</button>
 <button id="exp" disabled>Exporter le journal</button>
 </div>
 <div class="row"><label for="sens">Sensibilité</label><input id="sens" type="range" min="1" max="10" value="5"><span id="sensV">5</span></div>
@@ -67,7 +76,7 @@ footer{max-width:560px;margin:16px auto 40px;padding:0 16px;color:var(--mut);fon
 <footer>« Non expliqué » veut dire qu'aucun filtre connu ne correspond, pas qu'il s'agit d'un phénomène paranormal. Causes fréquentes restantes : reflets, écrans, insectes, objets qui tombent, limites du modèle d'IA. Usage personnel : ne filme personne dans un lieu privé sans son accord.</footer>
 <script type="module">
 {
-const VER='1.0';
+const VER='1.2';window.__gsReady=true;
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
 const MODEL='https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite';
 const LIFE=new Set(['person','cat','dog','bird','horse','sheep','cow','bear','elephant','zebra','giraffe']);
@@ -83,7 +92,10 @@ let gHist=[],shakeUntil=0,lightUntil=0,rot=0,gyro='non demandé',lastMotion=0;
 let det=null,detState='non chargé',detMs=0,lastDet=0,life=[];
 let tracks=[],nextId=1,events=[],rec=null,recType='';
 const rej={shake:0,light:0,life:0,noise:0};
-let zones=[],zoneMode=false,drag=null,view='cam',last=0,frames=0,fpsT=0,fps=0;
+let zones=[],zoneMode=false,drag=null,view='scan',last=0,frames=0,fpsT=0,fps=0,DPR=1;
+let D,E,M,T,DB,PX,PY,himg,lo=0,hi=255,film=null,filmChunks=[],filmBlob=null,filmExt='mp4';
+const hz=document.createElement('canvas'),hg=hz.getContext('2d');
+const COLS=['#14309a','#1b4fc8','#1a86d0','#19c3b0','#3ff09a'];
 const cam={expo:'—',wb:'—',focus:'—'};
 try{zones=JSON.parse(localStorage.getItem('gs-zones')||'[]')}catch(e){zones=[]}
 
@@ -100,10 +112,12 @@ function setup(){
   Lr=new Float32Array(N);Y=new Float32Array(N);mu=new Float32Array(N);va=new Float32Array(N);
   fg=new Uint8Array(N);fg2=new Uint8Array(N);excl=new Uint8Array(N);lab=new Int32Array(N);
   sum=new Float64Array(N);sq=new Float64Array(N);
+  D=new Float32Array(N);E=new Float32Array(N);M=new Float32Array(N);T=new Float32Array(N);DB=new Float32Array(N);PX=new Float32Array(N);PY=new Float32Array(N);
+  hz.width=AW;hz.height=AH;himg=hg.createImageData(AW,AH);lo=0;hi=255;
   $('stage').style.setProperty('--ar',(VW/VH).toFixed(4));
   rasterZones();resize();
 }
-function resize(){const r=ov.getBoundingClientRect(),d=devicePixelRatio||1;ov.width=Math.round(r.width*d);ov.height=Math.round(r.height*d)}
+function resize(){const r=ov.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);ov.width=Math.round(r.width*DPR);ov.height=Math.round(r.height*DPR)}
 addEventListener('resize',resize);
 
 function rasterZones(){
@@ -309,20 +323,60 @@ function runDetector(now){
   catch(e){}
 }
 
+
+// vue « scan » façon LiDAR : relief SIMULÉ à partir de la luminosité (pas de vraie profondeur), ce qui bouge en vert
+function blur(a,o,r){
+  for(let y=0;y<AH;y++){let s=0,c=0;for(let x=-r;x<AW+r;x++){if(x+r<AW){s+=a[y*AW+x+r];c++}if(x-r-1>=0){s-=a[y*AW+x-r-1];c--}if(x>=0)T[y*AW+x]=s/c}}
+  for(let x=0;x<AW;x++){let s=0,c=0;for(let y=-r;y<AH+r;y++){if(y+r<AH){s+=T[(y+r)*AW+x];c++}if(y-r-1>=0){s-=T[(y-r-1)*AW+x];c--}if(y>=0)o[y*AW+x]=s/c}}
+}
+function scanPrep(){
+  blur(Lr,DB,3);let mn=255,mx=0;
+  for(let i=0;i<N;i++){if(DB[i]<mn)mn=DB[i];if(DB[i]>mx)mx=DB[i]}
+  lo+=(mn-lo)*0.1;hi+=(mx-hi)*0.1;const rg=Math.max(20,hi-lo);
+  for(let i=0;i<N;i++){D[i]=Math.min(1,Math.max(0,(DB[i]-lo)/rg));M[i]=Math.max(M[i]*0.72,state==='watch'?fg2[i]:0)}
+  for(let y=1;y<AH-1;y++)for(let x=1;x<AW-1;x++){const i=y*AW+x;
+    const gx=Lr[i-AW+1]+2*Lr[i+1]+Lr[i+AW+1]-Lr[i-AW-1]-2*Lr[i-1]-Lr[i+AW-1];
+    const gy=Lr[i+AW-1]+2*Lr[i+AW]+Lr[i+AW+1]-Lr[i-AW-1]-2*Lr[i-AW]-Lr[i-AW+1];
+    E[i]=Math.min(1,Math.hypot(gx,gy)/260)}
+}
+function drawScan(W,H){
+  const k=W/720,cw=W/(AW-1),ch=H/(AH-1);
+  og.globalAlpha=1;og.fillStyle='#01020a';og.fillRect(0,0,W,H);
+  const h=himg.data;
+  for(let i=0;i<N;i++){h[i*4]=6;h[i*4+1]=18+D[i]*50+E[i]*60;h[i*4+2]=50+D[i]*170;h[i*4+3]=255}
+  hg.putImageData(himg,0,0);og.imageSmoothingEnabled=true;og.globalAlpha=0.75;og.drawImage(hz,0,0,W,H);og.globalAlpha=1;
+  for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x,dv=D[i];
+    PX[i]=x*cw+(x/AW-0.5)*dv*34*k;PY[i]=y*ch+(dv-0.5)*26*k-M[i]*6*k}
+  const paths=COLS.map(()=>new Path2D()),mp=new Path2D();
+  const seg=(a,b)=>{const m=(M[a]+M[b])/2;
+    if(m>0.3){mp.moveTo(PX[a],PY[a]);mp.lineTo(PX[b],PY[b]);return}
+    const v=Math.min(0.999,0.45*(D[a]+D[b])/2+1.1*(E[a]+E[b])/2),p=paths[(v*COLS.length)|0];
+    p.moveTo(PX[a],PY[a]);p.lineTo(PX[b],PY[b])};
+  for(let y=0;y<AH;y++)for(let x=0;x<AW;x++){const i=y*AW+x;if(x<AW-1)seg(i,i+1);if(y<AH-1)seg(i,i+AW)}
+  og.lineWidth=Math.max(1,k);
+  paths.forEach((p,j)=>{og.globalAlpha=0.35+j*0.13;og.strokeStyle=COLS[j];og.stroke(p)});
+  og.globalAlpha=0.22;og.lineWidth=5*k;og.strokeStyle='#3dff86';og.stroke(mp);
+  og.globalAlpha=1;og.lineWidth=1.4*k;og.strokeStyle='#a6ffc2';og.stroke(mp);
+  // légende manuscrite, fidèle au verdict des filtres
+  const live=tracks.filter(t=>!t.miss);let cap='Scan en cours…';
+  if(state==='calib')cap='Calibration…';
+  else if(live.some(t=>t.verdict==='unexplained'))cap='Anomalie détectée ??';
+  else if(live.some(t=>!t.verdict&&t.n>=3&&verdictOf(t)!=='life'))cap='Regarde bien…';
+  else{const l=live.find(t=>t.verdict==='life'||(t.n>=3&&verdictOf(t)==='life'));if(l)cap='Ce n’est que : '+(FR[l.cat]||l.cat)}
+  og.font=Math.round(52*k)+'px "Patrick Hand", cursive';og.textAlign='center';og.fillStyle='#fff';
+  og.shadowColor='#000';og.shadowBlur=12*k;og.fillText(cap,W/2,H*0.2);og.shadowBlur=0;og.textAlign='left';
+  og.font='700 '+Math.round(20*k)+'px system-ui';og.fillStyle='#9fb3ff';og.fillText('GHOST SCAN · RELIEF SIMULÉ',22*k,H-22*k);
+  if(film&&film.state==='recording'){og.fillStyle='#ff3b3b';og.beginPath();og.arc(W-30*k,H-30*k,10*k,0,7);og.fill()}
+}
 function draw(now){
   const W=ov.width,H=ov.height,s=W/AW;og.clearRect(0,0,W,H);
-  if(view==='scan'&&state==='watch'){
-    og.fillStyle='#01020a';og.fillRect(0,0,W,H);
-    const cols=['#14309a','#1b4fc8','#1a86d0','#19c3b0'],ps=cols.map(()=>new Path2D()),gp=new Path2D(),st=2;
-    for(let y=0;y<AH-st;y+=st)for(let x=0;x<AW-st;x+=st){const i=y*AW+x,l=Math.min(0.999,mu[i]/255),p=fg2[i]?gp:ps[(l*cols.length)|0],px=x*s,py=y*s-l*8*s;
-      p.moveTo(px,py);p.lineTo((x+st)*s,py);p.moveTo(px,py);p.lineTo(px,(y+st)*s-l*8*s)}
-    og.lineWidth=1;ps.forEach((p,k)=>{og.globalAlpha=0.5+k*0.15;og.strokeStyle=cols[k];og.stroke(p)});
-    og.globalAlpha=1;og.lineWidth=2.5;og.strokeStyle='#5dff8f';og.stroke(gp);
+  if(view==='scan'){
+    scanPrep();drawScan(W,H);
   }else if(state==='watch'){
     const d=fimg.data;for(let i=0;i<N;i++){d[i*4]=93;d[i*4+1]=255;d[i*4+2]=143;d[i*4+3]=fg2[i]?110:0}
     fcg.putImageData(fimg,0,0);og.imageSmoothingEnabled=true;og.drawImage(fc,0,0,W,H);
   }
-  og.lineWidth=2;og.font=Math.round(13*(devicePixelRatio||1))+'px system-ui';
+  og.lineWidth=2;og.font=Math.round(13*DPR)+'px system-ui';
   for(const z of zones){og.fillStyle='#8b9bc455';og.fillRect(z.x*W,z.y*H,z.w*W,z.h*H);og.strokeStyle='#8b9bc4';og.strokeRect(z.x*W,z.y*H,z.w*W,z.h*H);og.fillStyle='#dfe9ff';og.fillText('exclu',z.x*W+4,z.y*H+16)}
   if(drag){og.strokeStyle='#ffc24a';og.strokeRect(drag.x*W,drag.y*H,drag.w*W,drag.h*H)}
   for(const d of life){if(now-d.t>400)continue;og.strokeStyle='#38d6ff';og.strokeRect(d.x*s,d.y*s,d.w*s,d.h*s);og.fillStyle='#38d6ff';og.fillText((FR[d.cat]||d.cat)+' '+Math.round(d.s*100)+'%',d.x*s+4,d.y*s+16)}
@@ -357,6 +411,7 @@ function recalib(){state='calib';t0=performance.now();calibN=0;calibM=[];if(sum)
 
 async function start(){
   if(stream)return;
+  say('Demande d’accès à la caméra…');
   try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
       DeviceMotionEvent.requestPermission().then(r=>{gyro=r==='granted'?'autorisé':'refusé'}).catch(()=>{gyro='refusé'})}
     else if(window.DeviceMotionEvent)gyro='autorisé';else gyro='indisponible'}catch(e){gyro='indisponible'}
@@ -368,7 +423,7 @@ async function start(){
   await new Promise(r=>{if(v.videoWidth)r();else v.onloadedmetadata=()=>r()});
   setup();recalib();
   try{await navigator.wakeLock?.request('screen')}catch(e){}
-  ['calib','zones','clr','exp'].forEach(i=>$(i).disabled=false);$('start').disabled=true;$('go').hidden=true;
+  ['calib','zones','clr','exp','film'].forEach(i=>$(i).disabled=false);$('start').disabled=true;$('go').hidden=true;
   loadDetector();
 }
 $('start').addEventListener('click',start);
@@ -377,6 +432,17 @@ $('calib').addEventListener('click',recalib);
 $('zones').addEventListener('click',()=>{zoneMode=!zoneMode;$('zones').classList.toggle('on',zoneMode);say(zoneMode?'Trace un rectangle au doigt sur la zone à ignorer':'Surveillance active')});
 $('clr').addEventListener('click',()=>{zones=[];rasterZones()});
 $('view').addEventListener('click',()=>{view=view==='cam'?'scan':'cam';$('view').textContent='Vue : '+(view==='cam'?'caméra':'scan')});
+$('film').addEventListener('click',()=>{
+  if(film&&film.state==='recording'){film.stop();return}
+  if(!window.MediaRecorder||!ov.captureStream){say('Enregistrement non pris en charge ici : utilise l’enregistrement d’écran de l’iPhone.');return}
+  const ty=['video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!ty){say('Aucun format vidéo disponible.');return}
+  filmExt=ty.startsWith('video/mp4')?'mp4':'webm';filmChunks=[];
+  try{film=new MediaRecorder(ov.captureStream(30),{mimeType:ty})}catch(e){say('Enregistrement impossible.');return}
+  film.ondataavailable=e=>{if(e.data.size)filmChunks.push(e.data)};
+  film.onstop=()=>{filmBlob=new Blob(filmChunks,{type:ty});$('film').classList.remove('on');$('film').textContent='Filmer le scan';$('filmSave').hidden=false};
+  film.start(250);$('film').classList.add('on');$('film').textContent='Arrêter le film';
+});
+$('filmSave').addEventListener('click',()=>{if(!filmBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(filmBlob);a.download='ghost-scan-'+stamp()+'.'+filmExt;document.body.append(a);a.click();a.remove()});
 $('sens').addEventListener('input',e=>{$('sensV').textContent=e.target.value});
 const pt=e=>{const r=ov.getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}};
 ov.addEventListener('pointerdown',e=>{if(!zoneMode)return;const p=pt(e);drag={sx:p.x,sy:p.y,x:p.x,y:p.y,w:0,h:0};ov.setPointerCapture(e.pointerId)});
